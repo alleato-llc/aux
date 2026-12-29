@@ -41,4 +41,11 @@ struct BrowsingVerificationSteps: StepDefinitions {
         let state = AuxTestContext.shared.ensureState()
         #expect(state.focus == .sidebar, "Expected focus on sidebar, got \(state.focus)")
     }
+
+    /// Then the browser is open/closed
+    let thenBrowser = StepDefinition.then(
+        #"the browser is (open|closed)"#
+    ) { match in
+        #expect(AuxTestContext.shared.ensureState().isBrowserOpen == (match.captures[0] == "open"))
+    }
 }

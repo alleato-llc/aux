@@ -1,6 +1,7 @@
 import AuxLib
 import Foundation
 import PickleKit
+import Testing
 
 /// Given steps for aux BDD scenarios.
 struct CommonSetupSteps: StepDefinitions {
@@ -31,6 +32,14 @@ struct CommonSetupSteps: StepDefinitions {
         let albums = TestData.makeLibrary(albumCount: albumCount, trackCount: trackCount)
         ctx.state = PlayerState(albums: albums)
         ctx.appControl = MockAppControl()
+    }
+
+    /// Given the layout is "<rows>"
+    let givenLayout = StepDefinition.given(
+        #"the layout is "([^"]+)""#
+    ) { match in
+        let ctx = AuxTestContext.shared
+        ctx.state = PlayerState(albums: ctx.ensureState().albums, layout: try PanelLayout(match.captures[0]))
     }
 
     /// Given I am focused on the sidebar
@@ -128,12 +137,15 @@ struct CommonSetupSteps: StepDefinitions {
         state.toggleHelp()
     }
 
-    /// Given the visualizer is set to oscilloscope
-    let givenVisualizerOscilloscope = StepDefinition.given(
-        #"the visualizer is set to oscilloscope"#
-    ) { _ in
+    /// Given the visualizer is set to <mode>
+    let givenVisualizerMode = StepDefinition.given(
+        #"the visualizer is set to (spectrum|spectrogram|disc|oscilloscope)"#
+    ) { match in
         let state = AuxTestContext.shared.ensureState()
-        state.cycleVisualizerMode()
+        for _ in 0..<4 where "\(state.visualizerMode)" != match.captures[0] {
+            state.cycleVisualizerMode()
+        }
+        #expect("\(state.visualizerMode)" == match.captures[0])
     }
 
     /// Given the volume is set to N

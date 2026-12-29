@@ -33,6 +33,15 @@ public struct Album: Sendable {
     }
 
     /// Format description from first track, e.g. "FLAC 16-bit/44.1kHz"
+    /// What there is to say about the album beyond its name and artist.
+    var details: [String] {
+        ["\(trackCount) tracks", formattedDuration] + tags
+    }
+
+    var tags: [String] {
+        [year.map { String($0) }, genre, formatDescription].compactMap { $0 }
+    }
+
     public var formatDescription: String? {
         guard let first = tracks.first else { return nil }
         var parts = [first.codec.uppercased()]

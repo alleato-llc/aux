@@ -6,33 +6,11 @@
 [![SPM Compatible](https://img.shields.io/badge/SPM-Compatible-brightgreen.svg)](https://swift.org/package-manager)
 [![Built with Claude](https://img.shields.io/badge/Built%20with-Claude-blueviolet)](https://claude.ai)
 
-A terminal music player built on [LibAVKit](https://github.com/aalleato/libav-kit) and [Tint](https://github.com/aalleato/tint). Browse your library, play tracks, and watch real-time audio visualizations — all from the terminal.
+**[aux.alleato.dev](https://aux.alleato.dev)**
 
-```
-╭─ Library ──────────╮╭─ Legend by Poco | ☊ ─────────────────────────────────────────────────────────────────────╮
-│  ♪ Poco - Legend   ││  9 tracks / 38:20 [1978] [Rock] | FLAC/24-bit/192kHz                                     │
-│                    ││ #   Title                                                                       Duration │
-│                    ││ ──────────────────────────────────────────────────────────────────────────────────────── │
-│                    ││ 1   Boomerang (Album Version)                                                   3:51     │
-│                    ││ 2   Spellbound                                                                  5:15     │
-│                    ││ 3   Barbados (Single Version)                                                   3:33     │
-│                    ││ 4   Little Darlin' (Album Version)                                              3:46     │
-│                    ││ 5   Love Comes Love Goes (Album Version)                                        3:57     │
-│                    ││ 6   Heart Of The Night ▶                                                        4:53     │
-│                    ││ 7   Crazy Love (Single Version)                                                 2:56     │
-│                    ││ 8   The Last Goodbye (Album Version)                                            5:41     │
-│                    ││ 9   Legend                                                                      4:24     │
-│                    ││                                                                                          │
-│                    ││                                                                                          │
-│                    ││                                                                                          │
-│                    ││                                                                                          │
-╰────────────────────╯╰──────────────────────────────────────────────────────────────────────────────────────────╯
-╭─ Spectrum ────────────────────────────────╮
-│      ▁█       ▇                           │ ▶ Heart Of The Night - Poco
-│▇▇▇▇▅▃███      █▆                          │ [██████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░]
-│██████████▆▇▇▂▃██▆█▆▄▆▄▂▃▂▂▄  ▁▁           │ 0:27 / 4:53
-╰───────────────────────────────────────────╯
-```
+A terminal music player built on [LibAVKit](https://github.com/aalleato/libav-kit), [Tint](https://github.com/aalleato/tint) and [Dotterel](https://github.com/alleato-llc/dotterel). Browse your library, play tracks, and watch them as a spectrum, a spectrogram, a spinning disc or a waveform — all from the terminal.
+
+![aux playing a track: an album's tracks and its cover, a spectrogram, and the details of what is playing below](docs/screenshot.png)
 
 ## Requirements
 
@@ -43,7 +21,7 @@ A terminal music player built on [LibAVKit](https://github.com/aalleato/libav-ki
 ## Installation
 
 ```bash
-git clone git@github.com:aalleato/aux.git
+git clone https://github.com/alleato-llc/aux.git
 cd aux
 swift build
 ```
@@ -60,7 +38,18 @@ Point aux at a directory to launch the interactive browser:
 aux ~/Music
 ```
 
-The TUI scans for audio files recursively, groups them by album, and presents a two-pane browser with a sidebar (albums) and track list. A visualizer and now-playing bar sit at the bottom.
+The TUI scans for audio files recursively, groups them by album, and lists them by artist, beside the cover of the one selected. `Enter` opens an album's tracks in place of the list, and `h` goes back. Below are the visualizer and the details of what is playing, each across the whole window. A narrow window leaves out the cover, and a short one the visualizer.
+
+The interface takes its color from the cover of the album that is playing. aux looks for a picture inside the album's first track, then for `cover`, `folder`, `front` or `album` (`.jpg`, `.jpeg` or `.png`) beside it. Covers are drawn as braille dots on black, up to 200 columns wide, and need a terminal with 24-bit color. For a bigger one, give it more of the window: `--layout "cover / progress"`.
+
+`v` changes the visualizer and `f` gives it the whole window:
+
+| Visualizer | Shows |
+|------------|-------|
+| Spectrum | Loudness by pitch, with marks where each bar has just been |
+| Spectrogram | The spectrum over time, brighter where it is louder |
+| Disc | A record turning at 33⅓ rpm, with the cover as its label |
+| Scope | The waveform |
 
 ### File mode
 
@@ -85,6 +74,7 @@ ffmpeg -i input.wav -f flac - 2>/dev/null | aux --format flac -
 | Option | Default | Description |
 |--------|---------|-------------|
 | `--volume` | 1.0 | Playback volume (0.0-1.0) |
+| `--layout` | - | [Panels in TUI mode](#layout), with rows separated by `/` |
 | `--format` | - | Format hint for STDIN (`flac`, `mp3`, `opus`, etc.) |
 
 ## Keyboard Shortcuts
@@ -92,18 +82,57 @@ ffmpeg -i input.wav -f flac - 2>/dev/null | aux --format flac -
 | Key | Action |
 |-----|--------|
 | `j` / `k` | Move down / up |
-| `h` / `l` | Focus sidebar / track list |
-| `Tab` | Toggle focus |
-| `Enter` | Select album / play track |
+| `h` / `l` | Library / the album's tracks |
+| `Tab` | Switch between them |
+| `Enter` | Open album / play track |
 | `Space` / `p` | Play / pause |
 | `n` / `b` | Next / previous track |
+| `,` / `.` | Back / forward 5 seconds |
+| `<` / `>` | Back / forward 30 seconds |
+| `-` / `+` | Volume down / up (`=` works too) |
 | `/` | Search albums |
 | `c` | Clear filter |
-| `v` | Cycle visualizer (oscilloscope / spectrum) |
+| `v` | Cycle visualizer (spectrogram / disc / scope / spectrum) |
+| `f` | Visualizer in the full window; `f` or `Esc` to leave |
 | `Left` / `Right` | Scroll pane horizontally |
 | `0` | Reset scroll |
 | `?` | Toggle help overlay |
 | `q` | Quit |
+
+## Layout
+
+You decide which panels are on the screen, and where. Write them in `~/.config/aux/layout`, a line for each row:
+
+```
+cover
+spectrogram, now playing
+progress, volume
+```
+
+Or try one out without a file: `aux --layout "cover / spectrogram, now playing / progress, volume" ~/Music`
+
+| Panel | Shows |
+|-------|-------|
+| `tracks`, `library` | The selected album's tracks, and the albums. With only one of them in the layout, they take turns in it |
+| `cover` | The selected album's cover |
+| `spectrogram`, `spectrum`, `disc`, `scope` | A visualizer. `v` and `f` work on the first one |
+| `now playing` | Title, artist, album and what is next |
+| `progress` | Times and a progress bar |
+| `volume` | The volume |
+| `player` | The last three together, in five rows |
+
+- Name a panel again beside or below itself to make it larger: `spectrogram, spectrogram, now playing` is two thirds and one third.
+- Lines, or parts of lines, starting with `#` are comments.
+- With neither `tracks` nor `library`, the list comes up when you press a key that moves in it, or `/`, and goes away when you play something or press `Esc`.
+- A window too small for everything leaves out visualizers first, then covers.
+
+Without a file, the layout is:
+
+```
+tracks, cover
+spectrogram
+player
+```
 
 ## Supported Formats
 
@@ -123,7 +152,7 @@ Scenario: Search filters albums by name
   Then 1 album is visible
 ```
 
-Tests drive `KeyHandler.handle()` with key events and assert on `PlayerState` properties. Renderers are pure functions of state, so proving the state is correct transitively proves the UI is correct — no terminal buffer inspection needed.
+Tests drive `KeyHandler.handle()` with key events and assert on `PlayerState` properties. Renderers are pure functions of state, so scenarios need no terminal. What the screen looks like at different sizes is covered by `ScreenTests`.
 
 ```bash
 swift test                        # run all tests

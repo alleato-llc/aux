@@ -45,6 +45,9 @@ Sources/
 │   │   ├── LibraryIndex.swift Directory scanner — builds [Album] from a path
 │   │   ├── PlayerState.swift  Mutable UI + playback state (single source of truth)
 │   │   ├── SampleBuffer.swift Thread-safe circular buffer for audio samples
+│   │   ├── SpectrumAnalyzer.swift  Samples → loudness by pitch
+│   │   ├── VisualizerFeed.swift    What the visualizers draw, once a frame
+│   │   ├── Artwork.swift           Album covers
 │   │   └── Track.swift        Single track with metadata from LibAVKit
 │   └── Views/
 │       ├── AppRenderer.swift          Top-level layout coordinator
@@ -53,7 +56,11 @@ Sources/
 │       ├── NowPlayingRenderer.swift   Playback status bar
 │       ├── HelpOverlayRenderer.swift  Keyboard shortcut modal
 │       ├── OscilloscopeRenderer.swift Braille waveform visualizer
-│       └── SpectrumRenderer.swift     FFT-based spectrum visualizer
+│       ├── SpectrumRenderer.swift     Bars of loudness by pitch
+│       ├── SpectrogramRenderer.swift  The spectrum over time
+│       ├── DiscRenderer.swift         A turning record
+│       ├── CoverRenderer.swift        Album covers as text
+│       └── TextFitting.swift          Cutting text to a width
 └── AuxCLI/
     └── Aux.swift              Entry point — @main ParsableCommand, mode dispatch
 ```

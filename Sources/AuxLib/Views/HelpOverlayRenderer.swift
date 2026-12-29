@@ -3,15 +3,18 @@ import Tint
 public struct HelpOverlayRenderer {
     private static let bindings: [(key: String, desc: String)] = [
         ("j/k", "Move up/down"),
-        ("h/l", "Focus sidebar/tracks"),
-        ("Tab", "Toggle focus"),
-        ("Enter", "Select album/play track"),
+        ("h/l", "Library/tracks"),
+        ("Tab", "Switch between them"),
+        ("Enter", "Open album/play track"),
         ("Space/p", "Play/pause"),
         ("n/b", "Next/previous track"),
+        (",/.", "Back/forward 5 seconds"),
+        ("</>", "Back/forward 30 seconds"),
         ("-/+", "Volume down/up"),
         ("/", "Search albums"),
         ("c", "Clear filter"),
         ("v", "Cycle visualizer"),
+        ("f", "Visualizer full window"),
         ("\u{2190}/\u{2192}", "Scroll left/right"),
         ("0", "Reset scroll"),
         ("?", "Toggle this help"),
@@ -24,7 +27,7 @@ public struct HelpOverlayRenderer {
         buffer: inout Buffer
     ) {
         let overlayWidth = 36
-        let overlayHeight = bindings.count + 4  // title + blank + bindings + blank
+        let overlayHeight = bindings.count + 2
         let x = max(area.x, area.x + (area.width - overlayWidth) / 2)
         let y = max(area.y, area.y + (area.height - overlayHeight) / 2)
         let overlay = Rect(
@@ -33,7 +36,7 @@ public struct HelpOverlayRenderer {
             height: min(overlayHeight, area.height)
         )
 
-        let bgStyle = Style(bg: .rgb(30, 15, 50))
+        let bgStyle = theme.overlay
 
         // Fill background behind the entire overlay including border
         buffer.fill(overlay, cell: Cell(character: " ", style: bgStyle))

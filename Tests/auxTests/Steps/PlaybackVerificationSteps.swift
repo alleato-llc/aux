@@ -56,4 +56,20 @@ struct PlaybackVerificationSteps: StepDefinitions {
             "Expected last track playing")
         #expect(state.playbackStatus == .playing, "Expected playing status")
     }
+
+    /// Then track N of album N is playing
+    let thenTrackOfAlbumPlaying = StepDefinition.then(
+        #"track (\d+) of album (\d+) is playing"#
+    ) { match in
+        let state = AuxTestContext.shared.ensureState()
+        #expect(state.currentTrack?.trackNumber == Int(match.captures[0]))
+        #expect(state.currentTrack?.album == state.albums[Int(match.captures[1])! - 1].name)
+    }
+
+    /// Then nothing is playing
+    let thenNothingPlaying = StepDefinition.then(
+        #"nothing is playing"#
+    ) { _ in
+        #expect(AuxTestContext.shared.ensureState().currentTrack == nil)
+    }
 }

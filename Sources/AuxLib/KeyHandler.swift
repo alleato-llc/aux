@@ -21,7 +21,28 @@ public struct KeyHandler {
             return
         }
 
+        // The list cannot be seen, so the keys that move in it bring it up, or with the
+        // visualizer in the whole window do nothing.
+        if state.isListHidden {
+            switch key {
+            case .escape:
+                if state.isVisualizerExpanded { state.toggleExpandedVisualizer() }
+                return
+            case .char("/") where !state.isVisualizerExpanded:
+                state.openBrowser()
+            case .char("j"), .char("k"), .char("h"), .char("l"), .char("H"), .char("L"), .char("0"),
+                 .char("/"), .char("c"), .up, .down, .left, .right, .tab, .enter:
+                if !state.isVisualizerExpanded { state.openBrowser() }
+                return
+            default:
+                break
+            }
+        }
+
         switch key {
+        case .escape:
+            state.closeBrowser()
+
         case .char("q"), .ctrlC:
             state.player.stop()
             app.quit()
@@ -76,7 +97,7 @@ public struct KeyHandler {
         case .char("-"):
             state.volumeDown()
 
-        case .char("+"):
+        case .char("+"), .char("="): // the same key, without shift
             state.volumeUp()
 
         case .char("H"):
@@ -90,6 +111,21 @@ public struct KeyHandler {
 
         case .char("v"):
             state.cycleVisualizerMode()
+
+        case .char("f"):
+            state.toggleExpandedVisualizer()
+
+        case .char(","):
+            state.skip(by: -PlayerState.skipStep)
+
+        case .char("."):
+            state.skip(by: PlayerState.skipStep)
+
+        case .char("<"):
+            state.skip(by: -PlayerState.longSkipStep)
+
+        case .char(">"):
+            state.skip(by: PlayerState.longSkipStep)
 
         case .char("/"):
             state.startSearch()

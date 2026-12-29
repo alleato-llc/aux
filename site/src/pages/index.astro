@@ -1,0 +1,335 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Recordings from "../components/Recordings.astro";
+import Terminal from "../components/Terminal.astro";
+import fileMode from "../captures/file.html?raw";
+
+const REPO = "https://github.com/alleato-llc/aux";
+
+const features = [
+  {
+    title: "Your library, by artist and album",
+    body: "Point it at a folder. aux reads the tags of everything beneath it and sorts it into albums, with the year, genre, format and running time of each.",
+  },
+  {
+    title: "Covers, in text",
+    body: "Album covers are drawn in colored braille dots, and the whole interface takes its color from the one that is playing.",
+  },
+  {
+    title: "Hands on the keyboard",
+    body: "<kbd>j</kbd> and <kbd>k</kbd> move, <kbd>h</kbd> and <kbd>l</kbd> switch panes, <kbd>Enter</kbd> plays, <kbd>/</kbd> searches. If you know vim, you already know your way around.",
+  },
+  {
+    title: "It keeps playing",
+    body: "When a track ends the next one starts, to the end of the album, whatever you are browsing meanwhile. aux tells you which one is next.",
+  },
+];
+
+const visualizers = [
+  {
+    name: "spectrogram",
+    title: "Spectrogram",
+    label: "The spectrogram: a band of color, brighter where the music is louder",
+    body: "The last few seconds, low notes at the bottom and high ones at the top, brighter where they are louder.",
+  },
+  {
+    name: "spectrum",
+    title: "Spectrum",
+    label: "The spectrum: bars that rise and fall with the music, with marks at their recent peaks",
+    body: "How loud each pitch is now, with a mark where each bar has just been.",
+  },
+  {
+    name: "disc",
+    title: "Disc",
+    label: "A record turning, with the album's cover as its label",
+    body: "A record at 33⅓ rpm, with the cover as its label. It turns with the track, so skipping spins it.",
+  },
+  {
+    name: "scope",
+    title: "Oscilloscope",
+    label: "The oscilloscope: a dotted line that follows the wave",
+    body: "The wave itself, drawn in braille dots.",
+  },
+];
+
+const panels = [
+  ["tracks, library", "The selected album's tracks, and the albums"],
+  ["cover", "The selected album's cover"],
+  ["spectrogram, spectrum, disc, scope", "A visualizer"],
+  ["now playing", "Title, artist, album and what is next"],
+  ["progress", "Times and a progress bar"],
+  ["volume", "The volume"],
+  ["player", "The last three together"],
+];
+
+const keys: [string[], string][] = [
+  [["j", "k"], "move down, up"],
+  [["h", "l"], "albums, tracks"],
+  [["Tab"], "switch between them"],
+  [["Enter"], "open the album, play the track"],
+  [["Space"], "play or pause"],
+  [["n", "b"], "next, previous track"],
+  [[",", "."], "back, forward 5 seconds"],
+  [["<", ">"], "back, forward 30 seconds"],
+  [["-", "+"], "volume down, up"],
+  [["/"], "search albums"],
+  [["c"], "clear the search"],
+  [["v"], "change the visualizer"],
+  [["f"], "visualizer in the full window"],
+  [["←", "→"], "scroll long names"],
+  [["?"], "show these keys"],
+];
+
+const formats = [
+  ["Lossless", "FLAC, ALAC, WAV, AIFF, WavPack"],
+  ["Lossy", "MP3, AAC, Opus, Vorbis"],
+];
+---
+
+<Layout
+  title="aux: a music player for your terminal"
+  description="A terminal music player for macOS. Browse your library by album, see its covers, and watch it as a spectrogram, a spectrum, a turning record or a waveform, all from the keyboard, in a layout you choose."
+>
+  <section class="hero">
+    <div class="wrap">
+      <span class="eyebrow">Music player · terminal · macOS</span>
+      <h1>aux</h1>
+      <p class="tagline">Your music, in your terminal.</p>
+      <p class="lead">
+        Browse your library, play an album, and watch the sound move, without
+        leaving the keyboard. No account, no cloud: just the files you have.
+      </p>
+      <div class="cta">
+        <a class="btn primary" href="#source">Build it from source</a>
+        <a class="btn ghost" href={REPO}>View the source</a>
+      </div>
+
+      <Terminal
+        name="standard"
+        label="aux playing a track: an album's tracks on the left, its cover on the right, a spectrogram across the middle, and the track's details, progress and volume below"
+      />
+      <p class="shot-caption">
+        Drawn by aux itself, with a made-up library.
+      </p>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <h2>A player that stays out of the way</h2>
+      <p class="sub">
+        Everything is a key away, and nothing needs a mouse.
+      </p>
+      <div class="grid pairs">
+        {
+          features.map((feature) => (
+            <div class="card">
+              <h3>{feature.title}</h3>
+              <p set:html={feature.body} />
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section id="visualizers">
+    <div class="wrap">
+      <h2>See what you hear</h2>
+      <p class="sub">
+        Four views of the sound as it plays, drawn with nothing but text.
+        Press <kbd>v</kbd> to switch, and <kbd>f</kbd> to give one the whole
+        window.
+        <button class="motion" type="button" hidden>Pause</button>
+      </p>
+      <div class="grid pairs">
+        {
+          visualizers.map(({ name, title, label, body }) => (
+            <div class="card">
+              <Terminal name={name} label={label} />
+              <h3>{title}</h3>
+              <p>{body}</p>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section id="layout">
+    <div class="wrap">
+      <h2>Put it where you want it</h2>
+      <p class="sub">
+        You decide which panels there are, and where. Write a line for each
+        row in <code>~/.config/aux/layout</code>, or try one out with
+        <code>--layout</code>, where a slash starts a new row.
+      </p>
+
+      <h3>Mostly the cover</h3>
+      <pre class="snippet"><code>aux --layout "cover / spectrogram, now playing / progress, volume" ~/Music</code></pre>
+      <Terminal
+        name="cover"
+        label="aux with a large cover on top, then a spectrogram beside the track's details, then its progress and the volume"
+      />
+
+      <h3>Everything at once</h3>
+      <p class="fine">Name a panel again to make it larger.</p>
+      <pre class="snippet"><code>library, tracks, cover
+spectrum, spectrum, disc
+player</code></pre>
+      <Terminal
+        name="everything"
+        label="aux with the albums, the tracks and the cover in a row, then a wide spectrum beside a turning record, then the player"
+      />
+
+      <h3 style="margin-bottom: 0.6rem">The panels</h3>
+      <div class="cmp-scroll">
+        <table class="cmp">
+          <tbody>
+            {
+              panels.map(([names, what]) => (
+                <tr>
+                  <th scope="row">{names}</th>
+                  <td>{what}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="usage">
+    <div class="wrap">
+      <h2>A library, a file or a pipe</h2>
+      <p class="sub">What you hand it decides what you get.</p>
+
+      <h3>A folder opens the player</h3>
+      <pre class="snippet"><code>aux ~/Music</code></pre>
+
+      <h3>A file just plays</h3>
+      <pre class="snippet"><code>$ aux "03 Window Seat.flac"
+<Fragment set:html={fileMode} /></code></pre>
+
+      <h3>A pipe plays what comes through it</h3>
+      <p class="fine">It cannot see a file name here, so say what the format is.</p>
+      <pre class="snippet"><code>cat song.opus | aux --format opus -
+ffmpeg -i input.wav -f flac - 2&gt;/dev/null | aux --format flac -</code></pre>
+
+      <h3 style="margin-bottom: 0.6rem">What it plays</h3>
+      <div class="cmp-scroll">
+        <table class="cmp">
+          <tbody>
+            {
+              formats.map(([kind, names]) => (
+                <tr>
+                  <th scope="row">{kind}</th>
+                  <td>{names}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="keys">
+    <div class="wrap">
+      <h2>Keys</h2>
+      <p class="sub">The arrow keys move up and down too, and <kbd>q</kbd> quits.</p>
+      <dl class="keys">
+        {
+          keys.map(([names, what]) => (
+            <div>
+              <dt>
+                {names.map((name) => (
+                  <Fragment>
+                    <kbd>{name}</kbd>{" "}
+                  </Fragment>
+                ))}
+              </dt>
+              <dd>{what}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+  </section>
+
+  <section id="design">
+    <div class="wrap">
+      <h2>How it works</h2>
+      <p class="sub">
+        A small Swift program on three libraries of our own, all open source.
+      </p>
+      <div class="layers">
+        <div class="layer">
+          <div>
+            <b>FFmpeg does the decoding.</b>
+            <span>
+              <a href="https://github.com/alleato-llc/libav-kit">LibAVKit</a>
+              calls its C libraries directly to read tags and decode audio.
+            </span>
+          </div>
+        </div>
+        <div class="layer">
+          <div>
+            <b>The visualizers listen to the output.</b>
+            <span>
+              They draw the last moment of sound that was sent to your
+              speakers, not a precomputed picture of the file.
+            </span>
+          </div>
+        </div>
+        <div class="layer">
+          <div>
+            <b>Every frame is drawn from one state.</b>
+            <span>
+              A key changes the state, and the next frame shows it.
+              <a href="https://github.com/alleato-llc/tint">Tint</a> puts it
+              on the terminal, and
+              <a href="https://dotterel.alleato.dev">Dotterel</a> turns the
+              covers into dots.
+            </span>
+          </div>
+        </div>
+        <div class="layer">
+          <div>
+            <b>The tests press the keys.</b>
+            <span>
+              Scenarios in plain language, run with{" "}
+              <a href="https://github.com/alleato-llc/pickle-kit">PickleKit</a>,
+              drive the player as you would and check what it does.
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="source">
+    <div class="wrap">
+      <h2>Build and run</h2>
+      <p class="sub">
+        There is no release yet, so aux builds from source. It needs macOS
+        14.4, Swift 6.2 and FFmpeg.
+      </p>
+      <pre class="snippet"><code>brew install ffmpeg
+git clone https://github.com/alleato-llc/aux
+cd aux
+swift build -c release
+
+.build/release/aux ~/Music</code></pre>
+      <div class="note" style="margin-top: 1.5rem">
+        <b>Know its limits.</b> There are no playlists, and no shuffle. aux
+        reads the whole folder each time it starts, so a large library takes a
+        moment. And covers need a terminal with 24-bit color; the bigger the
+        window, the more of them you see.
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<Recordings />

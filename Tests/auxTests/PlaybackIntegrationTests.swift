@@ -199,4 +199,35 @@ import Testing
         #expect(state.currentTrack?.album == "Specific Album")
         #expect(state.currentTrack?.trackNumber == 7)
     }
+
+    @Test func skippingMovesWithinTheTrackEvenWhilePaused() throws {
+        let tempDir = try TemporaryDirectory()
+        try FixtureGenerator.generateTrack(
+            at: tempDir.url.appendingPathComponent("long.flac"),
+            title: "Long", artist: "A", album: "B", trackNumber: 1, duration: 60
+        )
+        let state = PlayerState(albums: LibraryIndex.scan(directory: tempDir.url))
+        state.player.volume = 0
+        state.playSelected()
+        defer { state.player.stop() }
+
+        state.skip(by: 30)
+        #expect(abs(state.player.currentTime - 30) < 1)
+        state.togglePlayPause()
+        state.skip(by: -5)
+        let position = state.player.currentTime
+        #expect(abs(position - 25) < 1)
+        #expect(state.playbackStatus == .paused)
+
+        // It used to stay silent and still from here on.
+        state.togglePlayPause()
+        Thread.sleep(forTimeInterval: 0.6)
+        #expect(state.player.currentTime > position + 0.1)
+
+        state.skip(by: -999)
+        #expect(state.player.currentTime < 1)
+        state.skip(by: 999)
+        #expect(state.playbackStatus == .playing)
+        #expect(state.player.currentTime < 60)
+    }
 }

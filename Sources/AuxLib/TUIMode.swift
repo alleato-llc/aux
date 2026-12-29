@@ -2,7 +2,7 @@ import Foundation
 import LibAVKit
 import Tint
 
-public func runTUIMode(directory: URL, volume: Float) {
+public func runTUIMode(directory: URL, volume: Float, layout: PanelLayout = .standard) {
     print("Scanning library at \(directory.path)...")
     let albums = LibraryIndex.scan(directory: directory)
     guard !albums.isEmpty else {
@@ -11,20 +11,20 @@ public func runTUIMode(directory: URL, volume: Float) {
     }
     print("Found \(albums.count) album(s), \(albums.reduce(0) { $0 + $1.trackCount }) track(s). Launching TUI...")
 
-    let theme = PlayerTheme()
     let output = AVAudioEngineOutput()
     let player = AudioPlayer(output: output)
     player.volume = volume
-    let state = PlayerState(albums: albums, player: player)
+    let state = PlayerState(albums: albums, player: player, layout: layout, outputRate: { output.sampleRate })
 
     output.onSamples = { [weak state] samples in
         state?.sampleBuffer.write(samples)
     }
 
-    let app = Application(theme: theme)
+    let app = Application(framesPerSecond: 30)
 
     app.run(render: { area, buffer in
-        AppRenderer.render(state: state, area: area, theme: theme, buffer: &buffer)
+        state.prepareFrame(at: ProcessInfo.processInfo.systemUptime)
+        AppRenderer.render(state: state, area: area, theme: state.theme, buffer: &buffer)
     }, onKey: { key in
         KeyHandler.handle(key: key, state: state, app: app)
     })

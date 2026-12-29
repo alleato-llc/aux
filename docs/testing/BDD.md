@@ -14,7 +14,7 @@ The renderers are pure functions of state, so testing state correctness effectiv
 - **Playback**: Track selection, play/pause, next/previous
 - **Search**: Enter/exit search mode, query filtering, clear
 - **Help overlay**: Show/hide, key capture
-- **Visualizer**: Mode cycling
+- **Visualizer**: Mode cycling, full window
 
 ### What We Don't Test
 
@@ -282,7 +282,10 @@ Tests/auxTests/
 ├── PlayerStateEdgeCaseTests.swift
 ├── PlayerStatePlaybackTests.swift
 ├── OscilloscopeComputationTests.swift
-├── SpectrumComputationTests.swift
+├── SpectrumAnalyzerTests.swift
+├── VisualizerFeedTests.swift
+├── ArtworkTests.swift
+├── ScreenTests.swift
 ├── LibraryIndexTests.swift
 ├── LibraryScanTests.swift              Integration tests
 └── PlaybackIntegrationTests.swift
