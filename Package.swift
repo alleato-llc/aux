@@ -5,9 +5,9 @@ let package = Package(
     name: "aux",
     platforms: [.macOS("14.4")],
     dependencies: [
-        .package(path: "../libav-kit"),
-        .package(path: "../tint"),
-        .package(path: "../dotterel"),
+        .package(url: "https://github.com/alleato-llc/libav-kit.git", branch: "main"),
+        .package(url: "https://github.com/alleato-llc/tint.git", branch: "main"),
+        .package(url: "https://github.com/alleato-llc/dotterel.git", branch: "main"),
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.5.0"),
         .package(url: "https://github.com/alleato-llc/pickle-kit.git", branch: "main"),
     ],
