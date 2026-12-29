@@ -23,4 +23,13 @@ struct VisualizerVerificationSteps: StepDefinitions {
         #expect(state.visualizerMode == .oscilloscope,
             "Expected oscilloscope mode, got \(state.visualizerMode)")
     }
+
+    /// Then the visualizer mode is disc
+    let thenVisualizerDisc = StepDefinition.then(
+        #"the visualizer mode is disc"#
+    ) { _ in
+        let state = AuxTestContext.shared.ensureState()
+        #expect(state.visualizerMode == .disc,
+            "Expected disc mode, got \(state.visualizerMode)")
+    }
 }

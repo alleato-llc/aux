@@ -230,6 +230,8 @@ import Testing
         let state = PlayerState(albums: TestData.makeLibrary(albumCount: 1, trackCount: 1))
         #expect(state.visualizerMode == .spectrum)
         state.cycleVisualizerMode()
+        #expect(state.visualizerMode == .disc)
+        state.cycleVisualizerMode()
         #expect(state.visualizerMode == .oscilloscope)
         state.cycleVisualizerMode()
         #expect(state.visualizerMode == .spectrum)

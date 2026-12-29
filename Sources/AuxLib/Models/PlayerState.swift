@@ -9,6 +9,7 @@ public enum Focus: Sendable {
 public enum VisualizerMode: Sendable {
     case oscilloscope
     case spectrum
+    case disc
 }
 
 public enum PlaybackStatus: Sendable {
@@ -165,7 +166,8 @@ public final class PlayerState: @unchecked Sendable {
     public func cycleVisualizerMode() {
         switch visualizerMode {
         case .oscilloscope: visualizerMode = .spectrum
-        case .spectrum: visualizerMode = .oscilloscope
+        case .spectrum: visualizerMode = .disc
+        case .disc: visualizerMode = .oscilloscope
         }
     }
 

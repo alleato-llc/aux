@@ -43,6 +43,13 @@ public struct AppRenderer {
                 theme: theme,
                 buffer: &buffer
             )
+        case .disc:
+            DiscRenderer.render(
+                state: state,
+                area: bottomColumns[0],
+                theme: theme,
+                buffer: &buffer
+            )
         }
         NowPlayingRenderer.render(state: state, area: bottomColumns[1], theme: theme, buffer: &buffer)
 
