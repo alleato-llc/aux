@@ -107,11 +107,11 @@ Thirty times a second, Tint calls the render closure with an area and buffer. `P
 state.prepareFrame(at: now)
 AppRenderer.render(state, area, theme, &buffer)
   │
-  ├─ Layout: vertical split
+  ├─ Layout: PanelPlacer, here for the standard one
   │   ├─ Lists (fill)
   │   │   ├─ SidebarRenderer or TrackListRenderer, by focus
-  │   │   └─ CoverRenderer         — square, at most half the width
-  │   ├─ Visualizer (3/10 of the height, at most 14 rows)
+  │   │   └─ CoverRenderer         — square
+  │   ├─ Visualizer (a third of the rest)
   │   │   ├─ SpectrumRenderer, SpectrogramRenderer, OscilloscopeRenderer — read VisualizerFeed
   │   │   └─ DiscRenderer          — reads player.currentTime and the cover
   │   └─ NowPlayingRenderer (5 rows) — reads player.currentTime (LibAVKit)
@@ -216,20 +216,20 @@ Finds an album's cover (inside its first track, or a picture beside it), and dec
 
 ### Layout
 
-AppRenderer uses Tint's `Layout` system to divide the terminal area:
+`PanelLayout` is the rows of panels, read from `--layout`, `~/.config/aux/layout` or the standard one. `PanelPlacer` turns it into rectangles: panels that are a few lines of text get just those, and the rest share what is left, two parts for lists and covers to one for visualizers. A cover takes only a square and gives the rest to its neighbor. The standard layout:
 
 ```
 ┌───────────────────────────┬─────────────┐
 │  Library, or the selected │  Cover      │
 │  album's tracks           │             │
 ├───────────────────────────┴─────────────┤
-│  Visualizer (3/10 of the height)        │
+│  Visualizer (a third of the rest)       │
 ├─────────────────────────────────────────┤
 │  Now playing (5 rows)                   │
 └─────────────────────────────────────────┘
 ```
 
-The library and the tracks share a pane, and the focus decides which is shown. The cover is left out where the list would get under 34 columns, and the visualizer in fewer than 20 rows. With the visualizer expanded, it takes everything but five rows of now playing.
+The library and the tracks share a pane, and the focus decides which is shown. The cover is left out where the list would get under 34 columns, and visualizers, then covers, in too few rows. A layout with no list has `PanelLayout.browsing` in its place while `isBrowserOpen`. With the visualizer expanded, it takes everything but five rows of now playing.
 
 ### SidebarRenderer
 

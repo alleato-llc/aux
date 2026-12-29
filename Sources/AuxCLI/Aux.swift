@@ -23,6 +23,12 @@ struct Aux: ParsableCommand {
     @Option(help: "Format hint for STDIN (e.g. flac, mp3, opus). Required when reading from STDIN.")
     var format: String?
 
+    @Option(help: ArgumentHelp(
+        "Where the panels go in TUI mode, as rows separated by slashes.",
+        discussion: "For example \"cover / spectrogram, now playing / progress, volume\". "
+            + "Without it, ~/.config/aux/layout is used if there is one."))
+    var layout: String?
+
     func run() throws {
         // Disable stdout buffering so \r progress updates appear immediately
         setbuf(stdout, nil)
@@ -38,7 +44,13 @@ struct Aux: ParsableCommand {
         } else if let file {
             var isDir: ObjCBool = false
             if FileManager.default.fileExists(atPath: file, isDirectory: &isDir), isDir.boolValue {
-                runTUIMode(directory: URL(fileURLWithPath: file), volume: volume)
+                let layout: PanelLayout
+                do {
+                    layout = try self.layout.map { try PanelLayout($0) } ?? PanelLayout.load()
+                } catch let problem as PanelLayout.Problem {
+                    throw ValidationError(problem.description)
+                }
+                runTUIMode(directory: URL(fileURLWithPath: file), volume: volume, layout: layout)
             } else {
                 try runFileMode(path: file, volume: volume)
             }

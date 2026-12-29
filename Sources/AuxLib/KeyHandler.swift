@@ -21,14 +21,18 @@ public struct KeyHandler {
             return
         }
 
-        // The lists cannot be seen, so the keys that move in them do nothing.
-        if state.isVisualizerExpanded {
+        // The list cannot be seen, so the keys that move in it bring it up, or with the
+        // visualizer in the whole window do nothing.
+        if state.isListHidden {
             switch key {
             case .escape:
-                state.toggleExpandedVisualizer()
+                if state.isVisualizerExpanded { state.toggleExpandedVisualizer() }
                 return
+            case .char("/") where !state.isVisualizerExpanded:
+                state.openBrowser()
             case .char("j"), .char("k"), .char("h"), .char("l"), .char("H"), .char("L"), .char("0"),
                  .char("/"), .char("c"), .up, .down, .left, .right, .tab, .enter:
+                if !state.isVisualizerExpanded { state.openBrowser() }
                 return
             default:
                 break
@@ -36,6 +40,9 @@ public struct KeyHandler {
         }
 
         switch key {
+        case .escape:
+            state.closeBrowser()
+
         case .char("q"), .ctrlC:
             state.player.stop()
             app.quit()

@@ -9,29 +9,16 @@ public struct AppRenderer {
     ) {
         if state.isVisualizerExpanded {
             let sections = split(area, bottom: min(5, area.height / 3))
-            renderVisualizer(state: state, area: sections.top, theme: theme, buffer: &buffer)
+            renderVisualizer(state.visualizerMode, state: state, area: sections.top, theme: theme, buffer: &buffer)
             NowPlayingRenderer.render(state: state, area: sections.bottom, theme: theme, buffer: &buffer)
         } else {
-            let playing = split(area, bottom: area.height >= 16 ? 5 : 3)
-            NowPlayingRenderer.render(state: state, area: playing.bottom, theme: theme, buffer: &buffer)
-            let main = split(playing.top, bottom: visualizerHeight(for: area.height))
-            if !main.bottom.isEmpty {
-                renderVisualizer(state: state, area: main.bottom, theme: theme, buffer: &buffer)
+            let layout = state.isBrowserOpen ? PanelLayout.browsing : state.layout
+            let places = PanelPlacer.place(layout, in: area)
+            for (panel, area) in places {
+                render(panel, in: layout, state: state, area: area, theme: theme, buffer: &buffer)
             }
-
-            let art = coverWidth(in: main.top)
-            if art > 0 {
-                CoverRenderer.render(
-                    state: state, area: main.top.inset(left: main.top.width - art), theme: theme, buffer: &buffer)
-            }
-            // The library and an album's tracks take turns: Enter opens, h goes back.
-            let list = main.top.inset(right: art)
-            if state.focus == .sidebar || state.isSearching {
-                SidebarRenderer.render(state: state, area: list, theme: theme, buffer: &buffer)
-            } else {
-                TrackListRenderer.render(state: state, area: list, theme: theme, buffer: &buffer)
-            }
-            renderSearchBar(state: state, area: main.top, theme: theme, buffer: &buffer)
+            let list = places.first { $0.panel == .library } ?? places.first { $0.panel == .tracks }
+            renderSearchBar(state: state, area: list?.area ?? area, theme: theme, buffer: &buffer)
         }
 
         if state.isShowingHelp {
@@ -39,16 +26,37 @@ public struct AppRenderer {
         }
     }
 
-    /// More of a taller window, and nothing of one with too few rows for the list.
-    static func visualizerHeight(for height: Int) -> Int {
-        height < 20 ? 0 : min(height * 3 / 10, 14)
-    }
-
-    /// How wide the cover's panel is, or 0 where the list needs the space. The cover is
-    /// square, and a character is about twice as tall as it is wide.
-    static func coverWidth(in area: Rect) -> Int {
-        let width = min((area.height - 2) * 2 + 2, area.width / 2)
-        return width >= 14 && area.width - width >= 34 ? width : 0
+    private static func render(
+        _ panel: Panel, in layout: PanelLayout,
+        state: PlayerState, area: Rect, theme: PlayerTheme, buffer: inout Buffer
+    ) {
+        switch panel {
+        case .library, .tracks:
+            // With only one of the two in the layout they share it: Enter opens an
+            // album, h goes back.
+            let isShared = !(layout.panels.contains(.library) && layout.panels.contains(.tracks))
+            let isLibrary = isShared ? state.focus == .sidebar || state.isSearching : panel == .library
+            if isLibrary {
+                SidebarRenderer.render(state: state, area: area, theme: theme, buffer: &buffer)
+            } else {
+                TrackListRenderer.render(state: state, area: area, theme: theme, buffer: &buffer)
+            }
+        case .cover:
+            CoverRenderer.render(state: state, area: area, theme: theme, buffer: &buffer)
+        case .visualizer(let mode):
+            // Keys change the first one. Any others are always what the layout says.
+            renderVisualizer(
+                mode == layout.firstVisualizer ? state.visualizerMode : mode,
+                state: state, area: area, theme: theme, buffer: &buffer)
+        case .player:
+            NowPlayingRenderer.render(state: state, area: area, theme: theme, buffer: &buffer)
+        case .nowPlaying:
+            NowPlayingRenderer.renderDetails(state: state, area: area, theme: theme, buffer: &buffer)
+        case .progress:
+            NowPlayingRenderer.renderProgress(state: state, area: area, theme: theme, buffer: &buffer)
+        case .volume:
+            NowPlayingRenderer.renderVolume(state: state, area: area, theme: theme, buffer: &buffer)
+        }
     }
 
     private static func split(_ area: Rect, bottom: Int) -> (top: Rect, bottom: Rect) {
@@ -57,10 +65,10 @@ public struct AppRenderer {
     }
 
     private static func renderVisualizer(
-        state: PlayerState, area: Rect, theme: PlayerTheme, buffer: inout Buffer
+        _ mode: VisualizerMode, state: PlayerState, area: Rect, theme: PlayerTheme, buffer: inout Buffer
     ) {
         let feed = state.visualizer
-        switch state.visualizerMode {
+        switch mode {
         case .oscilloscope:
             OscilloscopeRenderer.render(feed: feed, area: area, theme: theme, buffer: &buffer)
         case .spectrum:
@@ -72,7 +80,7 @@ public struct AppRenderer {
         }
     }
 
-    /// Over the last line of the lists, so that they and what is playing stay in view.
+    /// Over the last line of the list, so that the rest stays in view.
     private static func renderSearchBar(
         state: PlayerState, area: Rect, theme: PlayerTheme, buffer: inout Buffer
     ) {

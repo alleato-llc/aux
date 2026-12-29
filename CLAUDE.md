@@ -29,6 +29,7 @@ Features/                      Gherkin feature files (project root)
 ├── playback.feature
 ├── search.feature
 ├── help_overlay.feature
+├── layout.feature
 └── visualizer.feature
 
 Sources/
@@ -43,6 +44,7 @@ Sources/
 │   │   ├── Album.swift        Immutable album grouping with computed metadata
 │   │   ├── LibraryIndex.swift Directory scanner — MetadataReader → [Album]
 │   │   ├── PlayerState.swift  Central mutable state (selection, playback, search, UI)
+│   │   ├── PanelLayout.swift  Which panels are on the screen, from text
 │   │   ├── SampleBuffer.swift Thread-safe circular buffer for audio visualization
 │   │   ├── SpectrumAnalyzer.swift  Samples → loudness by pitch (Accelerate FFT)
 │   │   ├── VisualizerFeed.swift    What the visualizers draw, advanced once a frame
@@ -50,6 +52,7 @@ Sources/
 │   │   └── Track.swift        Single track with metadata from LibAVKit
 │   └── Views/
 │       ├── AppRenderer.swift          Top-level layout coordinator
+│       ├── PanelPlacer.swift          A layout → rectangles
 │       ├── SidebarRenderer.swift      Album list (left pane)
 │       ├── TrackListRenderer.swift    The selected album: details, tracks
 │       ├── CoverRenderer.swift        The selected album's cover
@@ -89,6 +92,7 @@ Tests/auxTests/
 ├── SpectrumAnalyzerTests.swift  Pitch and loudness of known tones
 ├── VisualizerFeedTests.swift    Motion between deliveries, falloff, history
 ├── ArtworkTests.swift           Finding covers, tint, legibility
+├── PanelLayoutTests.swift       Reading and placing layouts
 ├── ScreenTests.swift            The whole screen at many sizes
 ├── LibraryIndexTests.swift    Album grouping/sorting logic
 ├── LibraryScanTests.swift     Integration: scan real audio files

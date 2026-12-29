@@ -72,6 +72,7 @@ ffmpeg -i input.wav -f flac - 2>/dev/null | aux --format flac -
 | Option | Default | Description |
 |--------|---------|-------------|
 | `--volume` | 1.0 | Playback volume (0.0-1.0) |
+| `--layout` | - | [Panels in TUI mode](#layout), with rows separated by `/` |
 | `--format` | - | Format hint for STDIN (`flac`, `mp3`, `opus`, etc.) |
 
 ## Keyboard Shortcuts
@@ -95,6 +96,41 @@ ffmpeg -i input.wav -f flac - 2>/dev/null | aux --format flac -
 | `0` | Reset scroll |
 | `?` | Toggle help overlay |
 | `q` | Quit |
+
+## Layout
+
+You decide which panels are on the screen, and where. Write them in `~/.config/aux/layout`, a line for each row:
+
+```
+cover
+spectrogram, now playing
+progress, volume
+```
+
+Or try one out without a file: `aux --layout "cover / spectrogram, now playing / progress, volume" ~/Music`
+
+| Panel | Shows |
+|-------|-------|
+| `tracks`, `library` | The selected album's tracks, and the albums. With only one of them in the layout, they take turns in it |
+| `cover` | The selected album's cover |
+| `spectrogram`, `spectrum`, `disc`, `scope` | A visualizer. `v` and `f` work on the first one |
+| `now playing` | Title, artist, album and what is next |
+| `progress` | Times and a progress bar |
+| `volume` | The volume |
+| `player` | The last three together, in five rows |
+
+- Name a panel again beside or below itself to make it larger: `spectrogram, spectrogram, now playing` is two thirds and one third.
+- Lines, or parts of lines, starting with `#` are comments.
+- With neither `tracks` nor `library`, the list comes up when you press a key that moves in it, or `/`, and goes away when you play something or press `Esc`.
+- A window too small for everything leaves out visualizers first, then covers.
+
+Without a file, the layout is:
+
+```
+tracks, cover
+spectrogram
+player
+```
 
 ## Supported Formats
 

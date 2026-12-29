@@ -34,6 +34,14 @@ struct CommonSetupSteps: StepDefinitions {
         ctx.appControl = MockAppControl()
     }
 
+    /// Given the layout is "<rows>"
+    let givenLayout = StepDefinition.given(
+        #"the layout is "([^"]+)""#
+    ) { match in
+        let ctx = AuxTestContext.shared
+        ctx.state = PlayerState(albums: ctx.ensureState().albums, layout: try PanelLayout(match.captures[0]))
+    }
+
     /// Given I am focused on the sidebar
     let givenFocusSidebar = StepDefinition.given(
         #"I am focused on the sidebar"#

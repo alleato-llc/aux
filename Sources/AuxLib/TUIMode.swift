@@ -2,7 +2,7 @@ import Foundation
 import LibAVKit
 import Tint
 
-public func runTUIMode(directory: URL, volume: Float) {
+public func runTUIMode(directory: URL, volume: Float, layout: PanelLayout = .standard) {
     print("Scanning library at \(directory.path)...")
     let albums = LibraryIndex.scan(directory: directory)
     guard !albums.isEmpty else {
@@ -14,7 +14,7 @@ public func runTUIMode(directory: URL, volume: Float) {
     let output = AVAudioEngineOutput()
     let player = AudioPlayer(output: output)
     player.volume = volume
-    let state = PlayerState(albums: albums, player: player, outputRate: { output.sampleRate })
+    let state = PlayerState(albums: albums, player: player, layout: layout, outputRate: { output.sampleRate })
 
     output.onSamples = { [weak state] samples in
         state?.sampleBuffer.write(samples)

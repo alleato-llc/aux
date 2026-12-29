@@ -28,7 +28,10 @@ public final class PlayerState: @unchecked Sendable {
     public private(set) var isSearching: Bool = false
     public private(set) var sidebarHScroll: Int = 0
     public private(set) var trackListHScroll: Int = 0
-    public private(set) var visualizerMode: VisualizerMode = .spectrogram
+    public let layout: PanelLayout
+    /// Choosing what to play, in the place of a layout that has no list for it.
+    public private(set) var isBrowserOpen: Bool
+    public private(set) var visualizerMode: VisualizerMode
     /// The visualizer has the whole window, but for what is playing.
     public private(set) var isVisualizerExpanded: Bool = false
     public private(set) var isShowingHelp: Bool = false
@@ -50,11 +53,14 @@ public final class PlayerState: @unchecked Sendable {
     private var playing: (album: Int, track: Int)?
 
     public init(
-        albums: [Album], player: AudioPlayer = AudioPlayer(),
+        albums: [Album], player: AudioPlayer = AudioPlayer(), layout: PanelLayout = .standard,
         outputRate: @escaping () -> Double = { 44_100 }
     ) {
         self.albums = albums
         self.player = player
+        self.layout = layout
+        isBrowserOpen = !layout.hasList
+        visualizerMode = layout.firstVisualizer ?? .spectrogram
         visualizer = VisualizerFeed(samples: sampleBuffer, outputRate: outputRate)
         self.volume = player.volume
         player.onStateChange = { [weak self] state in
@@ -214,6 +220,18 @@ public final class PlayerState: @unchecked Sendable {
         }
     }
 
+    /// Whether the list that keys move in is out of sight.
+    public var isListHidden: Bool { isVisualizerExpanded || !(layout.hasList || isBrowserOpen) }
+
+    public func openBrowser() {
+        isBrowserOpen = !layout.hasList
+    }
+
+    /// Only once something plays: until then the layout has nothing to show.
+    public func closeBrowser() {
+        if currentTrack != nil { isBrowserOpen = false }
+    }
+
     public func toggleExpandedVisualizer() {
         isVisualizerExpanded.toggle()
     }
@@ -224,6 +242,7 @@ public final class PlayerState: @unchecked Sendable {
         let tracks = currentAlbumTracks
         guard selectedTrackIndex < tracks.count else { return }
         play(album: selectedAlbumIndex, track: selectedTrackIndex)
+        isBrowserOpen = false
     }
 
     private var lastPlayedAlbum: String?
