@@ -18,57 +18,28 @@ public final class Cover: @unchecked Sendable {
         // Enough for a cover 200 columns wide, and quick to draw again when it is resized.
         let picture = picture.shrunk(to: 400)
         self.picture = picture
-        label = try Self.colors(of: picture, columns: Self.labelSide, rows: Self.labelSide)
-        tint = Self.characteristicColor(try Self.colors(of: picture, columns: 16, rows: 16))
+        func colors(_ side: Int) throws -> [RGB] {
+            var options = RenderOptions(style: .ramp, size: .exact(columns: side, rows: side))
+            options.target = .bg
+            return try picture.render(options).cells.map { $0.bg ?? RGB(0, 0, 0) }
+        }
+        label = try colors(Self.labelSide)
+        tint = Self.characteristicColor(try colors(16))
     }
 
-    /// The picture as this many colors, row by row.
-    private static func colors(of picture: Picture, columns: Int, rows: Int) throws -> [RGB] {
-        var options = RenderOptions(style: .ramp, size: .exact(columns: columns, rows: rows))
-        options.target = .bg
-        return try picture.render(options).cells.map { $0.bg ?? RGB(0, 0, 0) }
-    }
-
-    /// The cover as text art that fits a box, two by four pixels to a character.
+    /// The cover in braille that fits a box, two by four dots to a character. The dots are
+    /// light on black, whatever the terminal's own background.
     public func canvas(columns: Int, rows: Int) -> Canvas? {
         lock.withLock {
             if let drawn, drawn.columns == columns, drawn.rows == rows { return drawn.canvas }
-            let fit = RenderOptions(size: .fit(columns: columns, rows: rows))
-            guard let grid = try? picture.grid(for: fit),
-                  let pixels = try? Self.colors(of: picture, columns: grid.columns * 2, rows: grid.rows * 4)
-            else { return nil }
-            let canvas = Self.braille(pixels, columns: grid.columns, rows: grid.rows)
+            let options = RenderOptions(style: .braille, size: .fit(columns: columns, rows: rows))
+            guard let dots = try? picture.render(options) else { return nil }
+            let canvas = Canvas(columns: dots.columns, rows: dots.rows, cells: dots.cells.map {
+                Cell($0.scalar, fg: $0.fg, bg: RGB(0, 0, 0))
+            })
             drawn = (columns, rows, canvas)
             return canvas
         }
-    }
-
-    /// Pixels as braille: the lighter ones of a character are its dots, and the darker
-    /// ones the color behind them. Octant blocks would show the same detail without the
-    /// gaps, but most terminals cannot draw them yet, and every one has braille.
-    static func braille(_ pixels: [RGB], columns: Int, rows: Int) -> Canvas {
-        // The dots in the order of their bits.
-        let dots = [(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2), (0, 3), (1, 3)]
-        func mean(_ colors: [RGB]) -> RGB {
-            func channel(_ value: (RGB) -> UInt8) -> UInt8 {
-                UInt8(colors.reduce(0) { $0 + Int(value($1)) } / colors.count)
-            }
-            return RGB(channel(\.r), channel(\.g), channel(\.b))
-        }
-        let cells = (0..<columns * rows).map { i -> Dotterel.Cell in
-            let own = dots.map { pixels[(i / columns * 4 + $0.1) * columns * 2 + i % columns * 2 + $0.0] }
-            let light = own.map { $0.luminance.squareRoot() }
-            let (low, high) = (light.min()!, light.max()!)
-            // Dots that differ too little to tell apart are only grain.
-            guard high - low > 0.04 else { return Dotterel.Cell(" ", bg: mean(own)) }
-            let isDot = light.map { $0 > (low + high) / 2 }
-            let mask = isDot.enumerated().reduce(UInt32(0)) { $1.element ? $0 | 1 << $1.offset : $0 }
-            return Dotterel.Cell(
-                Unicode.Scalar(0x2800 + mask)!,
-                fg: mean(zip(own, isDot).filter(\.1).map(\.0)),
-                bg: mean(zip(own, isDot).filter { !$0.1 }.map(\.0)))
-        }
-        return Canvas(columns: columns, rows: rows, cells: cells)
     }
 
     /// The average of the hue there is most of, counting vivid colors for more. None

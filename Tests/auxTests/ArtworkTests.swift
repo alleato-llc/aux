@@ -29,22 +29,22 @@ import Tint
         #expect(canvas.columns == 20 && canvas.rows == 10)
     }
 
-    @Test func lightPixelsAreDotsAndDarkOnesAreBehindThem() {
-        let (light, dark) = (RGB(240, 200, 180), RGB(20, 30, 60))
-        // The left column of the first character is light, and so is all of the second.
-        let row = [light, dark, light, light]
-        let canvas = Cover.braille(Array(repeating: row, count: 4).flatMap { $0 }, columns: 2, rows: 1)
-        #expect(canvas.cells == [Dotterel.Cell("⡇", fg: light, bg: dark), Dotterel.Cell(" ", bg: light)])
+    @Test func aCoverIsColoredDotsOnBlack() throws {
+        let cover = try Cover(picture([RGB(250, 250, 250), RGB(200, 60, 40), RGB(0, 0, 0)]))
+        let canvas = try #require(cover.canvas(columns: 24, rows: 12))
+        #expect(canvas.cells.allSatisfy { $0.bg == RGB(0, 0, 0) })
+        func dots(_ row: Int) -> Int {
+            canvas.row(row).reduce(0) { $0 + ($1.scalar == " " ? 0 : ($1.scalar.value - 0x2800).nonzeroBitCount) }
+        }
+        // The brighter, the more dots.
+        #expect(dots(1) > dots(6) && dots(6) > dots(10) && dots(10) == 0)
+        let red = try #require(canvas.row(6).compactMap(\.fg).first)
+        #expect(red.r > red.g && red.r > red.b)
     }
 
-    @Test func aWideCoverIsAsSharpAsItsColumns() throws {
-        // Stripes a dot wide at 200 columns.
-        let side = 400
-        let stripes = try Picture(width: side, height: side, rgba: (0..<side * side).flatMap { i in
-            i % 2 == 0 ? [255, 255, 255, 255] : [0, 0, 0, 255]
-        })
-        let canvas = try #require(try Cover(stripes).canvas(columns: 200, rows: 100))
-        #expect(canvas.columns == 200 && canvas.cells.allSatisfy { $0.character == "⡇" })
+    @Test func aCoverCanBe200ColumnsWide() throws {
+        let canvas = try #require(try Cover(picture([RGB(250, 250, 250)], side: 500)).canvas(columns: 200, rows: 100))
+        #expect(canvas.columns == 200 && canvas.rows == 100)
     }
 
     /// Text and what is behind it, for every hue a cover can have.

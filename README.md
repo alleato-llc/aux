@@ -38,7 +38,7 @@ aux ~/Music
 
 The TUI scans for audio files recursively, groups them by album, and lists them by artist, beside the cover of the one selected. `Enter` opens an album's tracks in place of the list, and `h` goes back. Below are the visualizer and the details of what is playing, each across the whole window. A narrow window leaves out the cover, and a short one the visualizer.
 
-The interface takes its color from the cover of the album that is playing. aux looks for a picture inside the album's first track, then for `cover`, `folder`, `front` or `album` (`.jpg`, `.jpeg` or `.png`) beside it. Covers are drawn in braille, up to 200 columns wide, and need a terminal with 24-bit color. For a bigger one, give it more of the window: `--layout "cover / progress"`.
+The interface takes its color from the cover of the album that is playing. aux looks for a picture inside the album's first track, then for `cover`, `folder`, `front` or `album` (`.jpg`, `.jpeg` or `.png`) beside it. Covers are drawn as braille dots on black, up to 200 columns wide, and need a terminal with 24-bit color. For a bigger one, give it more of the window: `--layout "cover / progress"`.
 
 `v` changes the visualizer and `f` gives it the whole window:
 

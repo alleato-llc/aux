@@ -241,7 +241,7 @@ The album, the artist, a line of details, and the tracks. The playing track has 
 
 ### CoverRenderer
 
-The selected album's cover, as large as fits. Each character shows two by four pixels in braille: the lighter ones are its dots, and the darker ones the color behind them. A note stands in for one that is missing or still being decoded.
+The selected album's cover, as large as fits. It is Dotterel's braille style, on black: two by four dots to a character, dithered, so brighter parts have more of them. A note stands in for one that is missing or still being decoded.
 
 ### NowPlayingRenderer
 
