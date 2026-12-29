@@ -3,9 +3,9 @@ import Tint
 public struct HelpOverlayRenderer {
     private static let bindings: [(key: String, desc: String)] = [
         ("j/k", "Move up/down"),
-        ("h/l", "Focus sidebar/tracks"),
-        ("Tab", "Toggle focus"),
-        ("Enter", "Select album/play track"),
+        ("h/l", "Library/tracks"),
+        ("Tab", "Switch between them"),
+        ("Enter", "Open album/play track"),
         ("Space/p", "Play/pause"),
         ("n/b", "Next/previous track"),
         (",/.", "Back/forward 5 seconds"),

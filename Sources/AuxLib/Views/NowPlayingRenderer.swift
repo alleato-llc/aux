@@ -39,7 +39,7 @@ public struct NowPlayingRenderer {
         buffer.write(title.fitted(inner.width - 2), x: inner.x + 2, y: y, style: bar.merging(Style(bold: true)))
         y += 1
         if rows > 3 {
-            let from = "\(track.artist) · \(track.album)"
+            let from = ([track.artist, track.album] + (state.playingAlbum?.tags ?? [])).joined(separator: " · ")
             buffer.write(from.fitted(inner.width - 2), x: inner.x + 2, y: y, style: quiet)
             y += 1
         }

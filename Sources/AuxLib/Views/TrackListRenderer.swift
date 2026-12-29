@@ -1,6 +1,6 @@
 import Tint
 
-/// The selected album: its cover, what it is, and its tracks.
+/// The selected album: what it is and its tracks.
 public struct TrackListRenderer {
     public static func render(
         state: PlayerState,
@@ -17,19 +17,10 @@ public struct TrackListRenderer {
             style: isFocused ? theme.accent : theme.border
         ).render(area: area, buffer: &buffer)
 
-        var inner = area.inner.inset(right: 1, left: 1)
+        let inner = area.inner.inset(right: 1, left: 1)
         guard inner.width > 0, inner.height > 0 else { return }
 
-        let art = coverRows(width: inner.width, height: inner.height)
-        if art > 0, let canvas = state.artwork.cover(for: album)?.canvas(columns: art * 2, rows: art) {
-            CoverRenderer.render(canvas, x: inner.x, y: inner.y, buffer: &buffer)
-            inner = inner.inset(left: canvas.columns + 2)
-        }
-
-        var details = ["\(album.trackCount) tracks", album.formattedDuration]
-        if let year = album.year { details.append(String(year)) }
-        if let genre = album.genre { details.append(genre) }
-        if let format = album.formatDescription { details.append(format) }
+        let details = album.details
         var heading = [(album.name, theme.title), (album.artist, theme.primary),
                        (details.joined(separator: " · "), theme.secondary)]
         if inner.height < 9 { heading.removeLast(inner.height < 6 ? 3 : 1) }
@@ -39,12 +30,6 @@ public struct TrackListRenderer {
         let used = heading.isEmpty ? 0 : heading.count + 1
         renderTracks(
             of: album, state: state, area: inner.inset(top: used), theme: theme, buffer: &buffer)
-    }
-
-    /// How tall the cover is, or 0 where it would take the space the tracks need.
-    static func coverRows(width: Int, height: Int) -> Int {
-        let rows = min(height, 18, (width - 36) / 2)
-        return rows >= 6 ? rows : 0
     }
 
     private static func renderTracks(

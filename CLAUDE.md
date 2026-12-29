@@ -51,8 +51,8 @@ Sources/
 │   └── Views/
 │       ├── AppRenderer.swift          Top-level layout coordinator
 │       ├── SidebarRenderer.swift      Album list (left pane)
-│       ├── TrackListRenderer.swift    The selected album: cover, details, tracks
-│       ├── CoverRenderer.swift        Copies text art from Dotterel to the screen
+│       ├── TrackListRenderer.swift    The selected album: details, tracks
+│       ├── CoverRenderer.swift        The selected album's cover
 │       ├── NowPlayingRenderer.swift   Playback status bar
 │       ├── HelpOverlayRenderer.swift  Centered keyboard shortcut modal
 │       ├── OscilloscopeRenderer.swift Braille waveform visualizer

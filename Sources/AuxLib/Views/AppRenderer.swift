@@ -1,48 +1,37 @@
 import Tint
 
 public struct AppRenderer {
-    /// Narrower than this, the library and the tracks take turns.
-    static let twoPaneWidth = 72
-
     public static func render(
         state: PlayerState,
         area: Rect,
         theme: PlayerTheme,
         buffer: inout Buffer
     ) {
-        let isWide = area.width >= twoPaneWidth
         if state.isVisualizerExpanded {
             let sections = split(area, bottom: min(5, area.height / 3))
             renderVisualizer(state: state, area: sections.top, theme: theme, buffer: &buffer)
             NowPlayingRenderer.render(state: state, area: sections.bottom, theme: theme, buffer: &buffer)
-        } else if isWide {
-            let sections = split(area, bottom: panelHeight(for: area.height))
-            let columns = Layout(direction: .horizontal, constraints: [
-                .fixed(min(max(area.width / 4, 24), 40)), .fill,
-            ]).split(sections.top)
-            SidebarRenderer.render(state: state, area: columns[0], theme: theme, buffer: &buffer)
-            TrackListRenderer.render(state: state, area: columns[1], theme: theme, buffer: &buffer)
-
-            let panels = Layout(direction: .horizontal, constraints: [
-                .percentage(40), .fill,
-            ]).split(sections.bottom)
-            renderVisualizer(state: state, area: panels[0], theme: theme, buffer: &buffer)
-            NowPlayingRenderer.render(state: state, area: panels[1], theme: theme, buffer: &buffer)
-            renderSearchBar(state: state, area: sections.top, theme: theme, buffer: &buffer)
         } else {
             let playing = split(area, bottom: area.height >= 16 ? 5 : 3)
             NowPlayingRenderer.render(state: state, area: playing.bottom, theme: theme, buffer: &buffer)
-            // The visualizer only where the list keeps a dozen rows.
-            let lists = split(playing.top, bottom: playing.top.height >= 20 ? 7 : 0)
-            if !lists.bottom.isEmpty {
-                renderVisualizer(state: state, area: lists.bottom, theme: theme, buffer: &buffer)
+            let main = split(playing.top, bottom: visualizerHeight(for: area.height))
+            if !main.bottom.isEmpty {
+                renderVisualizer(state: state, area: main.bottom, theme: theme, buffer: &buffer)
             }
+
+            let art = coverWidth(in: main.top)
+            if art > 0 {
+                CoverRenderer.render(
+                    state: state, area: main.top.inset(left: main.top.width - art), theme: theme, buffer: &buffer)
+            }
+            // The library and an album's tracks take turns: Enter opens, h goes back.
+            let list = main.top.inset(right: art)
             if state.focus == .sidebar || state.isSearching {
-                SidebarRenderer.render(state: state, area: lists.top, theme: theme, buffer: &buffer)
+                SidebarRenderer.render(state: state, area: list, theme: theme, buffer: &buffer)
             } else {
-                TrackListRenderer.render(state: state, area: lists.top, theme: theme, buffer: &buffer)
+                TrackListRenderer.render(state: state, area: list, theme: theme, buffer: &buffer)
             }
-            renderSearchBar(state: state, area: lists.top, theme: theme, buffer: &buffer)
+            renderSearchBar(state: state, area: main.top, theme: theme, buffer: &buffer)
         }
 
         if state.isShowingHelp {
@@ -50,9 +39,16 @@ public struct AppRenderer {
         }
     }
 
-    /// The visualizer and what is playing get more of a taller window.
-    static func panelHeight(for height: Int) -> Int {
-        min(max(height * 3 / 10, 5), 14)
+    /// More of a taller window, and nothing of one with too few rows for the list.
+    static func visualizerHeight(for height: Int) -> Int {
+        height < 20 ? 0 : min(height * 3 / 10, 14)
+    }
+
+    /// How wide the cover's panel is, or 0 where the list needs the space. The cover is
+    /// square, and a character is about twice as tall as it is wide.
+    static func coverWidth(in area: Rect) -> Int {
+        let width = min((area.height - 2) * 2 + 2, area.width / 2)
+        return width >= 14 && area.width - width >= 34 ? width : 0
     }
 
     private static func split(_ area: Rect, bottom: Int) -> (top: Rect, bottom: Rect) {

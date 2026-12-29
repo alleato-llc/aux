@@ -8,7 +8,7 @@
 
 A terminal music player built on [LibAVKit](https://github.com/aalleato/libav-kit), [Tint](https://github.com/aalleato/tint) and [Dotterel](https://github.com/alleato-llc/dotterel). Browse your library, play tracks, and watch them as a spectrum, a spectrogram, a spinning disc or a waveform — all from the terminal.
 
-![aux playing a track: the library on the left, the album with its cover and tracks on the right, and a spectrum and playback progress below](docs/screenshot.png)
+![aux playing a track: an album's tracks and its cover, a spectrogram, and the details of what is playing below](docs/screenshot.png)
 
 ## Requirements
 
@@ -19,7 +19,7 @@ A terminal music player built on [LibAVKit](https://github.com/aalleato/libav-ki
 ## Installation
 
 ```bash
-git clone git@github.com:aalleato/aux.git
+git clone https://github.com/alleato-llc/aux.git
 cd aux
 swift build
 ```
@@ -36,9 +36,9 @@ Point aux at a directory to launch the interactive browser:
 aux ~/Music
 ```
 
-The TUI scans for audio files recursively, groups them by album, and presents a two-pane browser with a sidebar (albums by artist) and the selected album. A visualizer and now-playing bar sit at the bottom, and take more of a taller window. Below 72 columns the two panes take turns.
+The TUI scans for audio files recursively, groups them by album, and lists them by artist, beside the cover of the one selected. `Enter` opens an album's tracks in place of the list, and `h` goes back. Below are the visualizer and the details of what is playing, each across the whole window. A narrow window leaves out the cover, and a short one the visualizer.
 
-An album's cover is drawn beside its tracks, and the interface takes its color from the cover of the album that is playing. aux looks for a picture inside the album's first track, then for `cover`, `folder`, `front` or `album` (`.jpg`, `.jpeg` or `.png`) beside it. Covers need a terminal with 24-bit color.
+The interface takes its color from the cover of the album that is playing. aux looks for a picture inside the album's first track, then for `cover`, `folder`, `front` or `album` (`.jpg`, `.jpeg` or `.png`) beside it. Covers need a terminal with 24-bit color.
 
 `v` changes the visualizer and `f` gives it the whole window:
 
@@ -79,9 +79,9 @@ ffmpeg -i input.wav -f flac - 2>/dev/null | aux --format flac -
 | Key | Action |
 |-----|--------|
 | `j` / `k` | Move down / up |
-| `h` / `l` | Focus sidebar / track list |
-| `Tab` | Toggle focus |
-| `Enter` | Select album / play track |
+| `h` / `l` | Library / the album's tracks |
+| `Tab` | Switch between them |
+| `Enter` | Open album / play track |
 | `Space` / `p` | Play / pause |
 | `n` / `b` | Next / previous track |
 | `,` / `.` | Back / forward 5 seconds |
@@ -89,7 +89,7 @@ ffmpeg -i input.wav -f flac - 2>/dev/null | aux --format flac -
 | `-` / `+` | Volume down / up |
 | `/` | Search albums |
 | `c` | Clear filter |
-| `v` | Cycle visualizer (spectrum / spectrogram / disc / scope) |
+| `v` | Cycle visualizer (spectrogram / disc / scope / spectrum) |
 | `f` | Visualizer in the full window; `f` or `Esc` to leave |
 | `Left` / `Right` | Scroll pane horizontally |
 | `0` | Reset scroll |

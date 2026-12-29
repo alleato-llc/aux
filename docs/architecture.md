@@ -55,8 +55,8 @@ Sources/aux/
 │   └── Artwork.swift          Finds and decodes album covers
 └── Views/
     ├── AppRenderer.swift      Top-level layout coordinator
-    ├── SidebarRenderer.swift  Album list (left pane)
-    ├── TrackListRenderer.swift The selected album (right pane)
+    ├── SidebarRenderer.swift  Album list 
+    ├── TrackListRenderer.swift The selected album 
     ├── CoverRenderer.swift    Album covers as text
     ├── NowPlayingRenderer.swift Playback status bar
     ├── HelpOverlayRenderer.swift Help modal overlay
@@ -108,14 +108,13 @@ state.prepareFrame(at: now)
 AppRenderer.render(state, area, theme, &buffer)
   │
   ├─ Layout: vertical split
-  │   ├─ Main content (fill)
-  │   │   ├─ SidebarRenderer   (a quarter, 24-40 columns) — albums by artist
-  │   │   └─ TrackListRenderer  (fill) — cover, details and tracks
-  │   └─ Bottom panel (3/10 of the height, 5-14 rows)
-  │       ├─ Visualizer (40%)
-  │       │   ├─ SpectrumRenderer, SpectrogramRenderer, OscilloscopeRenderer — read VisualizerFeed
-  │       │   └─ DiscRenderer          — reads player.currentTime and the cover
-  │       └─ NowPlayingRenderer (60%) — reads player.currentTime (LibAVKit)
+  │   ├─ Lists (fill)
+  │   │   ├─ SidebarRenderer or TrackListRenderer, by focus
+  │   │   └─ CoverRenderer         — square, at most half the width
+  │   ├─ Visualizer (3/10 of the height, at most 14 rows)
+  │   │   ├─ SpectrumRenderer, SpectrogramRenderer, OscilloscopeRenderer — read VisualizerFeed
+  │   │   └─ DiscRenderer          — reads player.currentTime and the cover
+  │   └─ NowPlayingRenderer (5 rows) — reads player.currentTime (LibAVKit)
   │
   ├─ Search overlay (if state.isSearching) — one row over the end of the lists
   └─ Help overlay (if state.isShowingHelp) — centered modal
@@ -220,29 +219,33 @@ Finds an album's cover (inside its first track, or a picture beside it), and dec
 AppRenderer uses Tint's `Layout` system to divide the terminal area:
 
 ```
-┌─────────────────────────────────────────┐
-│  Sidebar (1/4)  │  Track List (fill)    │
-│  Albums by      │  Cover, details,      │
-│  artist         │  tracks               │
-├─────────────────┴───────────────────────┤
-│  Visualizer (40%)  │  Now Playing (fill)│
-│                    │  Status + progress │
+┌───────────────────────────┬─────────────┐
+│  Library, or the selected │  Cover      │
+│  album's tracks           │             │
+├───────────────────────────┴─────────────┤
+│  Visualizer (3/10 of the height)        │
+├─────────────────────────────────────────┤
+│  Now playing (5 rows)                   │
 └─────────────────────────────────────────┘
 ```
 
-Below 72 columns only the focused pane is drawn, with now playing across the full width, and the visualizer only if the window is tall enough. With the visualizer expanded, it takes everything but five rows of now playing.
+The library and the tracks share a pane, and the focus decides which is shown. The cover is left out where the list would get under 34 columns, and the visualizer in fewer than 20 rows. With the visualizer expanded, it takes everything but five rows of now playing.
 
 ### SidebarRenderer
 
-Each artist once, with their albums beneath, scrolled so that the selected album can be seen. The playing album has a music note. The selection is bright when the sidebar has focus and dim when it does not. Respects horizontal scroll and the search filter.
+Each artist once, with their albums beneath, scrolled so that the selected album can be seen. The playing album has a music note. Respects horizontal scroll and the search filter.
 
 ### TrackListRenderer
 
-The cover, where there is room for it beside the tracks, then the album, the artist, a line of details, and the tracks. The playing track has `▶` in place of its number.
+The album, the artist, a line of details, and the tracks. The playing track has `▶` in place of its number.
+
+### CoverRenderer
+
+The selected album's cover, as large as fits. A note stands in for one that is missing or still being decoded.
 
 ### NowPlayingRenderer
 
-Title, artist and album, progress to an eighth of a character, times and volume, and the next track. In fewer rows it keeps the title, the progress and the times. Falls back to "No track playing" when idle.
+Title; artist, album, year, genre and format; progress to an eighth of a character, times and volume, and the next track. In fewer rows it keeps the title, the progress and the times. Falls back to "No track playing" when idle.
 
 ### HelpOverlayRenderer
 

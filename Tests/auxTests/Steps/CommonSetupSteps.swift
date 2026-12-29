@@ -1,6 +1,7 @@
 import AuxLib
 import Foundation
 import PickleKit
+import Testing
 
 /// Given steps for aux BDD scenarios.
 struct CommonSetupSteps: StepDefinitions {
@@ -128,32 +129,15 @@ struct CommonSetupSteps: StepDefinitions {
         state.toggleHelp()
     }
 
-    /// Given the visualizer is set to oscilloscope
-    let givenVisualizerOscilloscope = StepDefinition.given(
-        #"the visualizer is set to oscilloscope"#
-    ) { _ in
+    /// Given the visualizer is set to <mode>
+    let givenVisualizerMode = StepDefinition.given(
+        #"the visualizer is set to (spectrum|spectrogram|disc|oscilloscope)"#
+    ) { match in
         let state = AuxTestContext.shared.ensureState()
-        // spectrum → spectrogram → disc → oscilloscope
-        state.cycleVisualizerMode()
-        state.cycleVisualizerMode()
-        state.cycleVisualizerMode()
-    }
-
-    /// Given the visualizer is set to disc
-    let givenVisualizerDisc = StepDefinition.given(
-        #"the visualizer is set to disc"#
-    ) { _ in
-        let state = AuxTestContext.shared.ensureState()
-        // spectrum → spectrogram → disc
-        state.cycleVisualizerMode()
-        state.cycleVisualizerMode()
-    }
-
-    /// Given the visualizer is set to spectrogram
-    let givenVisualizerSpectrogram = StepDefinition.given(
-        #"the visualizer is set to spectrogram"#
-    ) { _ in
-        AuxTestContext.shared.ensureState().cycleVisualizerMode()
+        for _ in 0..<4 where "\(state.visualizerMode)" != match.captures[0] {
+            state.cycleVisualizerMode()
+        }
+        #expect("\(state.visualizerMode)" == match.captures[0])
     }
 
     /// Given the volume is set to N

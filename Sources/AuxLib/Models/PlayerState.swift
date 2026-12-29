@@ -28,7 +28,7 @@ public final class PlayerState: @unchecked Sendable {
     public private(set) var isSearching: Bool = false
     public private(set) var sidebarHScroll: Int = 0
     public private(set) var trackListHScroll: Int = 0
-    public private(set) var visualizerMode: VisualizerMode = .spectrum
+    public private(set) var visualizerMode: VisualizerMode = .spectrogram
     /// The visualizer has the whole window, but for what is playing.
     public private(set) var isVisualizerExpanded: Bool = false
     public private(set) var isShowingHelp: Bool = false

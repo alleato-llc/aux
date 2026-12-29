@@ -41,22 +41,27 @@ import Tint
         #expect(rows == [.artist("Ann"), .album(0), .album(1), .artist("Bob"), .album(2)])
     }
 
-    @Test func wideShowsBothPanesAndWhatIsNext() {
+    @Test func showsTheAlbumWithItsCoverAndWhatIsNext() {
         let state = library()
+        state.focusRight()
         state.playSelected()
-        let text = draw(state, 120, 30).joined(separator: "\n")
-        for expected in ["Library", "Tracks", "First", "▶", "Next: Track 2", "Spectrum"] {
+        let text = draw(state, 120, 34).joined(separator: "\n")
+        for expected in ["Tracks", "First", "▶", "Cover", "Spectrogram", "Next: Track 2"] {
             #expect(text.contains(expected), "\(expected)")
         }
     }
 
-    @Test func narrowShowsOnePaneAtATime() {
+    @Test func theLibraryAndTheTracksTakeTurns() {
         let state = library()
-        let library = draw(state, 50, 20).joined()
+        let library = draw(state, 120, 34).joined()
         #expect(library.contains("Library") && !library.contains("Tracks"))
         state.focusRight()
-        let tracks = draw(state, 50, 20).joined()
+        let tracks = draw(state, 120, 34).joined()
         #expect(tracks.contains("Tracks") && !tracks.contains("Library"))
+    }
+
+    @Test func aNarrowWindowGivesTheListTheWholeWidth() {
+        #expect(!draw(library(), 45, 30).joined().contains("Cover"))
     }
 
     @Test func theSelectedTrackStaysInView() {

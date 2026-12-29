@@ -1,14 +1,15 @@
 Feature: Visualizer
   Visualizer mode switching in the TUI music player.
 
-  Scenario: Default visualizer is spectrum
+  Scenario: Default visualizer is spectrogram
     Given a library with 1 album of 3 tracks
-    Then the visualizer mode is spectrum
+    Then the visualizer mode is spectrogram
 
-  # --- Cycling: spectrum → spectrogram → disc → oscilloscope → spectrum ---
+  # --- Cycling: spectrogram → disc → oscilloscope → spectrum → spectrogram ---
 
   Scenario: Cycle visualizer from spectrum to spectrogram
     Given a library with 1 album of 3 tracks
+    And the visualizer is set to spectrum
     When I press v
     Then the visualizer mode is spectrogram
 
