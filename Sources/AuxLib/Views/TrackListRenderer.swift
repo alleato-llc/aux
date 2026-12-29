@@ -1,6 +1,6 @@
 import Tint
-import LibAVKit
 
+/// The selected album: its cover, what it is, and its tracks.
 public struct TrackListRenderer {
     public static func render(
         state: PlayerState,
@@ -9,66 +9,69 @@ public struct TrackListRenderer {
         buffer: inout Buffer
     ) {
         guard let album = state.selectedAlbum else { return }
-
         let isFocused = state.focus == .trackList
-        let borderStyle: Style = isFocused ? theme.accent : theme.border
-
-        let title: String
-        if state.currentTrack != nil {
-            title = "\(album.name) by \(album.artist) | \(state.musicIcon)"
-        } else {
-            title = "\(album.name) by \(album.artist)"
-        }
-        let block = Block(
-            title: title,
+        Block(
+            title: state.currentTrack == nil ? "Tracks" : "Tracks \(state.musicIcon)",
             titleStyle: isFocused ? theme.accent : theme.title,
             borderStyle: .rounded,
-            style: borderStyle
-        )
-        block.render(area: area, buffer: &buffer)
+            style: isFocused ? theme.accent : theme.border
+        ).render(area: area, buffer: &buffer)
 
-        let innerArea = area.inner
-        guard !innerArea.isEmpty, innerArea.height > 1 else { return }
+        var inner = area.inner.inset(right: 1, left: 1)
+        guard inner.width > 0, inner.height > 0 else { return }
 
-        // Album info line: "9 tracks / 38:20 [1978] [Country Rock] | FLAC/16-bit/44.1kHz"
-        var infoText = "  \(album.trackCount) tracks / \(album.formattedDuration)"
-        if let year = album.year { infoText += " [\(year)]" }
-        if let genre = album.genre { infoText += " [\(genre)]" }
-        if let format = album.formatDescription { infoText += " | \(format)" }
-        buffer.write(infoText, x: innerArea.x, y: innerArea.y, style: theme.secondary)
-
-        // Track table below info line, inset for padding
-        let tableArea = Rect(
-            x: innerArea.x + 1,
-            y: innerArea.y + 1,
-            width: max(0, innerArea.width - 2),
-            height: max(0, innerArea.height - 1)
-        )
-        guard !tableArea.isEmpty else { return }
-
-        let rows = album.tracks.enumerated().map { index, track -> Table.Row in
-            let isPlaying = state.currentTrack?.url == track.url
-            let playingIndicator = isPlaying ? " ▶" : ""
-            let style: Style = isPlaying ? theme.accent : theme.primary
-            return Table.Row(
-                ["\(track.trackNumber)", "\(track.title)\(playingIndicator)", track.formattedDuration],
-                style: style
-            )
+        let art = coverRows(width: inner.width, height: inner.height)
+        if art > 0, let canvas = state.artwork.cover(for: album)?.canvas(columns: art * 2, rows: art) {
+            CoverRenderer.render(canvas, x: inner.x, y: inner.y, buffer: &buffer)
+            inner = inner.inset(left: canvas.columns + 2)
         }
 
-        let table = Table(
-            columns: [
-                .init("#", width: .fixed(3)),
-                .init("Title", width: .fill),
-                .init("Duration", width: .fixed(8)),
-            ],
-            rows: rows,
-            selected: isFocused ? state.selectedTrackIndex : nil,
-            headerStyle: theme.title,
-            highlightStyle: theme.highlight,
-            columnSpacing: 1,
-            horizontalOffset: state.trackListHScroll
-        )
-        table.render(area: tableArea, buffer: &buffer)
+        var details = ["\(album.trackCount) tracks", album.formattedDuration]
+        if let year = album.year { details.append(String(year)) }
+        if let genre = album.genre { details.append(genre) }
+        if let format = album.formatDescription { details.append(format) }
+        var heading = [(album.name, theme.title), (album.artist, theme.primary),
+                       (details.joined(separator: " · "), theme.secondary)]
+        if inner.height < 9 { heading.removeLast(inner.height < 6 ? 3 : 1) }
+        for (line, (text, style)) in heading.enumerated() {
+            buffer.write(text.fitted(inner.width), x: inner.x, y: inner.y + line, style: style)
+        }
+        let used = heading.isEmpty ? 0 : heading.count + 1
+        renderTracks(
+            of: album, state: state, area: inner.inset(top: used), theme: theme, buffer: &buffer)
+    }
+
+    /// How tall the cover is, or 0 where it would take the space the tracks need.
+    static func coverRows(width: Int, height: Int) -> Int {
+        let rows = min(height, 18, (width - 36) / 2)
+        return rows >= 6 ? rows : 0
+    }
+
+    private static func renderTracks(
+        of album: Album, state: PlayerState, area: Rect, theme: PlayerTheme, buffer: inout Buffer
+    ) {
+        guard area.height > 0, area.width >= 12 else { return }
+        let isFocused = state.focus == .trackList
+        let first = firstVisibleRow(
+            selected: state.selectedTrackIndex, total: album.trackCount, visible: area.height)
+        for index in first..<min(first + area.height, album.trackCount) {
+            let track = album.tracks[index]
+            let y = area.y + index - first
+            let isPlaying = state.currentTrack?.url == track.url
+            var style = isPlaying ? theme.accent : theme.primary
+            var quiet = isPlaying ? theme.accent : theme.secondary
+            if isFocused, index == state.selectedTrackIndex {
+                style = theme.highlight
+                quiet = theme.highlight
+                buffer.fill(Rect(x: area.x, y: y, width: area.width, height: 1), cell: Cell(style: style))
+            }
+            let number = isPlaying ? "▶" : String(track.trackNumber)
+            buffer.write(number, x: area.x + max(3 - number.count, 0), y: y, style: quiet)
+            let duration = track.formattedDuration
+            let title = track.title.fitted(
+                area.width - 7 - duration.count, scrolledBy: state.trackListHScroll)
+            buffer.write(title, x: area.x + 5, y: y, style: style)
+            buffer.write(duration, x: area.right - 1 - duration.count, y: y, style: quiet)
+        }
     }
 }

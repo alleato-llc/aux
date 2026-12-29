@@ -5,10 +5,16 @@ Feature: Visualizer
     Given a library with 1 album of 3 tracks
     Then the visualizer mode is spectrum
 
-  # --- Cycling: spectrum → disc → oscilloscope → spectrum ---
+  # --- Cycling: spectrum → spectrogram → disc → oscilloscope → spectrum ---
 
-  Scenario: Cycle visualizer from spectrum to disc
+  Scenario: Cycle visualizer from spectrum to spectrogram
     Given a library with 1 album of 3 tracks
+    When I press v
+    Then the visualizer mode is spectrogram
+
+  Scenario: Cycle visualizer from spectrogram to disc
+    Given a library with 1 album of 3 tracks
+    And the visualizer is set to spectrogram
     When I press v
     Then the visualizer mode is disc
 
@@ -23,3 +29,21 @@ Feature: Visualizer
     And the visualizer is set to oscilloscope
     When I press v
     Then the visualizer mode is spectrum
+
+  # --- Full window ---
+
+  Scenario: Give the visualizer the whole window and take it back
+    Given a library with 1 album of 3 tracks
+    When I press f
+    Then the visualizer fills the window
+    When I press Escape
+    Then the visualizer is in its panel
+
+  Scenario: Keys for the lists do nothing while they are hidden
+    Given a library with 1 album of 3 tracks
+    And I am focused on the track list
+    When I press f
+    And I press j
+    And I press Enter
+    Then the selected track index is 0
+    And nothing is playing

@@ -50,3 +50,32 @@ Feature: Playback
     And the last track is playing
     When I press n
     Then the last track remains playing
+
+  # --- Browsing while listening ---
+
+  Scenario: Next track follows the album that is playing
+    Given a library with 2 albums of 3 tracks each
+    And I am playing track 1
+    When I press h
+    And I press j
+    And I press n
+    Then track 2 of album 1 is playing
+    And the selected album index is 1
+    And the selected track index is 0
+
+  Scenario: Previous track follows the album that is playing
+    Given a library with 2 albums of 3 tracks each
+    And I am playing track 2
+    When I press h
+    And I press j
+    And I press b
+    Then track 1 of album 1 is playing
+
+  Scenario: The cursor stays where it was moved to
+    Given a library with 1 album of 5 tracks
+    And I am playing track 1
+    When I press j
+    And I press j
+    And I press n
+    Then track 2 is playing
+    And the selected track index is 2

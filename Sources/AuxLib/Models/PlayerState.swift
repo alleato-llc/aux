@@ -9,6 +9,7 @@ public enum Focus: Sendable {
 public enum VisualizerMode: Sendable {
     case oscilloscope
     case spectrum
+    case spectrogram
     case disc
 }
 
@@ -28,33 +29,61 @@ public final class PlayerState: @unchecked Sendable {
     public private(set) var sidebarHScroll: Int = 0
     public private(set) var trackListHScroll: Int = 0
     public private(set) var visualizerMode: VisualizerMode = .spectrum
+    /// The visualizer has the whole window, but for what is playing.
+    public private(set) var isVisualizerExpanded: Bool = false
     public private(set) var isShowingHelp: Bool = false
     public private(set) var playbackStatus: PlaybackStatus = .idle
     public private(set) var volume: Float = 1.0
     private static let volumeStep: Float = 0.05
+    public static let skipStep: TimeInterval = 5
+    public static let longSkipStep: TimeInterval = 30
     private static let musicIcons = ["♪", "♫", "♬", "♩", "◉", "⏵", "☊", "⊛"]
     private var musicIconIndex: Int = Int.random(in: 0..<musicIcons.count)
 
     public let sampleBuffer = SampleBuffer()
     public let player: AudioPlayer
+    public let visualizer: VisualizerFeed
+    public let artwork = Artwork()
     public private(set) var currentTrack: Track?
+    /// Where `currentTrack` is in the library, which is not where the cursor is once
+    /// you browse elsewhere.
+    private var playing: (album: Int, track: Int)?
 
-    public init(albums: [Album], player: AudioPlayer = AudioPlayer()) {
+    public init(
+        albums: [Album], player: AudioPlayer = AudioPlayer(),
+        outputRate: @escaping () -> Double = { 44_100 }
+    ) {
         self.albums = albums
         self.player = player
+        visualizer = VisualizerFeed(samples: sampleBuffer, outputRate: outputRate)
         self.volume = player.volume
         player.onStateChange = { [weak self] state in
-            guard let self else { return }
-            if state == .completed {
-                let tracks = self.currentAlbumTracks
-                let nextIndex = self.selectedTrackIndex + 1
-                if nextIndex < tracks.count {
-                    self.nextTrack()
-                } else {
-                    self.playbackStatus = .idle
-                }
-            }
+            // Said on the decoding thread; everything here belongs to the main one.
+            guard state == .completed else { return }
+            DispatchQueue.main.async { self?.trackCompleted() }
         }
+    }
+
+    private func trackCompleted() {
+        // Something else may have been started in the meantime.
+        guard player.state == .completed else { return }
+        if upNext != nil {
+            nextTrack()
+        } else {
+            playbackStatus = .idle
+        }
+    }
+
+    /// Called before each frame, so that drawing it changes nothing.
+    public func prepareFrame(at now: TimeInterval) {
+        visualizer.advance(to: now, volume: volume, isPlaying: playbackStatus == .playing)
+        artwork.want(selectedAlbum)
+        artwork.want(playingAlbum)
+    }
+
+    /// The colors of the album that is playing.
+    public var theme: PlayerTheme {
+        PlayerTheme(tint: artwork.cover(for: playingAlbum)?.tint)
     }
 
     public var selectedAlbum: Album? {
@@ -64,6 +93,19 @@ public final class PlayerState: @unchecked Sendable {
 
     public var currentAlbumTracks: [Track] {
         selectedAlbum?.tracks ?? []
+    }
+
+    public var playingAlbumIndex: Int? { playing?.album }
+
+    public var playingAlbum: Album? {
+        playing.map { albums[$0.album] }
+    }
+
+    /// The track after the one playing, in its album.
+    public var upNext: Track? {
+        guard let playing else { return nil }
+        let tracks = albums[playing.album].tracks
+        return playing.track + 1 < tracks.count ? tracks[playing.track + 1] : nil
     }
 
     public var playbackProgress: Double {
@@ -166,9 +208,14 @@ public final class PlayerState: @unchecked Sendable {
     public func cycleVisualizerMode() {
         switch visualizerMode {
         case .oscilloscope: visualizerMode = .spectrum
-        case .spectrum: visualizerMode = .disc
+        case .spectrum: visualizerMode = .spectrogram
+        case .spectrogram: visualizerMode = .disc
         case .disc: visualizerMode = .oscilloscope
         }
+    }
+
+    public func toggleExpandedVisualizer() {
+        isVisualizerExpanded.toggle()
     }
 
     // MARK: - Playback
@@ -176,13 +223,17 @@ public final class PlayerState: @unchecked Sendable {
     public func playSelected() {
         let tracks = currentAlbumTracks
         guard selectedTrackIndex < tracks.count else { return }
-        let track = tracks[selectedTrackIndex]
-        playTrack(track)
+        play(album: selectedAlbumIndex, track: selectedTrackIndex)
     }
 
     private var lastPlayedAlbum: String?
 
-    public func playTrack(_ track: Track) {
+    private func play(album: Int, track: Int) {
+        playing = (album, track)
+        playTrack(albums[album].tracks[track])
+    }
+
+    private func playTrack(_ track: Track) {
         player.stop()
         currentTrack = track
         playbackStatus = .playing
@@ -194,6 +245,7 @@ public final class PlayerState: @unchecked Sendable {
         }
         do {
             try player.open(url: track.url)
+            visualizer.restart()
             player.play()
         } catch {
             // Silently skip unplayable tracks
@@ -214,30 +266,36 @@ public final class PlayerState: @unchecked Sendable {
     }
 
     public func nextTrack() {
-        let tracks = currentAlbumTracks
-        guard !tracks.isEmpty else { return }
-        let nextIndex = selectedTrackIndex + 1
-        if nextIndex < tracks.count {
-            selectedTrackIndex = nextIndex
-            playTrack(tracks[nextIndex])
-        }
+        step(by: 1)
     }
 
     public func previousTrack() {
-        let tracks = currentAlbumTracks
-        guard !tracks.isEmpty else { return }
         // If more than 3 seconds in, restart current track
-        if player.currentTime > 3.0, let track = currentTrack {
+        if player.currentTime > 3.0, currentTrack != nil, playbackStatus != .idle {
             player.seek(to: 0)
+            player.play()
             playbackStatus = .playing
-            _ = track
             return
         }
-        let prevIndex = selectedTrackIndex - 1
-        if prevIndex >= 0 {
-            selectedTrackIndex = prevIndex
-            playTrack(tracks[prevIndex])
-        }
+        step(by: -1)
+    }
+
+    /// Plays the track before or after the one playing, or the one under the cursor
+    /// if none is. The cursor goes along if it was there.
+    private func step(by offset: Int) {
+        let from = playing ?? (selectedAlbumIndex, selectedTrackIndex)
+        guard albums.indices.contains(from.album),
+              albums[from.album].tracks.indices.contains(from.track + offset) else { return }
+        if from == (selectedAlbumIndex, selectedTrackIndex) { selectedTrackIndex += offset }
+        play(album: from.album, track: from.track + offset)
+    }
+
+    /// Moves within the track. Going past the end stops just short of it, so that it
+    /// ends as it would have.
+    public func skip(by seconds: TimeInterval) {
+        guard playbackStatus != .idle, player.duration > 0 else { return }
+        let end = max(player.duration - 0.5, 0)
+        player.seek(to: min(max(player.currentTime + seconds, 0), end))
     }
 
     // MARK: - Volume

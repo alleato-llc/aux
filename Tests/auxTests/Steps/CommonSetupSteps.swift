@@ -133,7 +133,8 @@ struct CommonSetupSteps: StepDefinitions {
         #"the visualizer is set to oscilloscope"#
     ) { _ in
         let state = AuxTestContext.shared.ensureState()
-        // spectrum → disc → oscilloscope
+        // spectrum → spectrogram → disc → oscilloscope
+        state.cycleVisualizerMode()
         state.cycleVisualizerMode()
         state.cycleVisualizerMode()
     }
@@ -143,8 +144,16 @@ struct CommonSetupSteps: StepDefinitions {
         #"the visualizer is set to disc"#
     ) { _ in
         let state = AuxTestContext.shared.ensureState()
-        // spectrum → disc
+        // spectrum → spectrogram → disc
         state.cycleVisualizerMode()
+        state.cycleVisualizerMode()
+    }
+
+    /// Given the visualizer is set to spectrogram
+    let givenVisualizerSpectrogram = StepDefinition.given(
+        #"the visualizer is set to spectrogram"#
+    ) { _ in
+        AuxTestContext.shared.ensureState().cycleVisualizerMode()
     }
 
     /// Given the volume is set to N

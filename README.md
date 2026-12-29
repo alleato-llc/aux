@@ -6,33 +6,9 @@
 [![SPM Compatible](https://img.shields.io/badge/SPM-Compatible-brightgreen.svg)](https://swift.org/package-manager)
 [![Built with Claude](https://img.shields.io/badge/Built%20with-Claude-blueviolet)](https://claude.ai)
 
-A terminal music player built on [LibAVKit](https://github.com/aalleato/libav-kit) and [Tint](https://github.com/aalleato/tint). Browse your library, play tracks, and watch real-time audio visualizations — all from the terminal.
+A terminal music player built on [LibAVKit](https://github.com/aalleato/libav-kit), [Tint](https://github.com/aalleato/tint) and [Dotterel](https://github.com/alleato-llc/dotterel). Browse your library, play tracks, and watch them as a spectrum, a spectrogram, a spinning disc or a waveform — all from the terminal.
 
-```
-╭─ Library ──────────╮╭─ Legend by Poco | ☊ ─────────────────────────────────────────────────────────────────────╮
-│  ♪ Poco - Legend   ││  9 tracks / 38:20 [1978] [Rock] | FLAC/24-bit/192kHz                                     │
-│                    ││ #   Title                                                                       Duration │
-│                    ││ ──────────────────────────────────────────────────────────────────────────────────────── │
-│                    ││ 1   Boomerang (Album Version)                                                   3:51     │
-│                    ││ 2   Spellbound                                                                  5:15     │
-│                    ││ 3   Barbados (Single Version)                                                   3:33     │
-│                    ││ 4   Little Darlin' (Album Version)                                              3:46     │
-│                    ││ 5   Love Comes Love Goes (Album Version)                                        3:57     │
-│                    ││ 6   Heart Of The Night ▶                                                        4:53     │
-│                    ││ 7   Crazy Love (Single Version)                                                 2:56     │
-│                    ││ 8   The Last Goodbye (Album Version)                                            5:41     │
-│                    ││ 9   Legend                                                                      4:24     │
-│                    ││                                                                                          │
-│                    ││                                                                                          │
-│                    ││                                                                                          │
-│                    ││                                                                                          │
-╰────────────────────╯╰──────────────────────────────────────────────────────────────────────────────────────────╯
-╭─ Spectrum ────────────────────────────────╮
-│      ▁█       ▇                           │ ▶ Heart Of The Night - Poco
-│▇▇▇▇▅▃███      █▆                          │ [██████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░]
-│██████████▆▇▇▂▃██▆█▆▄▆▄▂▃▂▂▄  ▁▁           │ 0:27 / 4:53
-╰───────────────────────────────────────────╯
-```
+![aux playing a track: the library on the left, the album with its cover and tracks on the right, and a spectrum and playback progress below](docs/screenshot.png)
 
 ## Requirements
 
@@ -60,7 +36,18 @@ Point aux at a directory to launch the interactive browser:
 aux ~/Music
 ```
 
-The TUI scans for audio files recursively, groups them by album, and presents a two-pane browser with a sidebar (albums) and track list. A visualizer and now-playing bar sit at the bottom.
+The TUI scans for audio files recursively, groups them by album, and presents a two-pane browser with a sidebar (albums by artist) and the selected album. A visualizer and now-playing bar sit at the bottom, and take more of a taller window. Below 72 columns the two panes take turns.
+
+An album's cover is drawn beside its tracks, and the interface takes its color from the cover of the album that is playing. aux looks for a picture inside the album's first track, then for `cover`, `folder`, `front` or `album` (`.jpg`, `.jpeg` or `.png`) beside it. Covers need a terminal with 24-bit color.
+
+`v` changes the visualizer and `f` gives it the whole window:
+
+| Visualizer | Shows |
+|------------|-------|
+| Spectrum | Loudness by pitch, with marks where each bar has just been |
+| Spectrogram | The spectrum over time, brighter where it is louder |
+| Disc | A record turning at 33⅓ rpm, with the cover as its label |
+| Scope | The waveform |
 
 ### File mode
 
@@ -97,9 +84,13 @@ ffmpeg -i input.wav -f flac - 2>/dev/null | aux --format flac -
 | `Enter` | Select album / play track |
 | `Space` / `p` | Play / pause |
 | `n` / `b` | Next / previous track |
+| `,` / `.` | Back / forward 5 seconds |
+| `<` / `>` | Back / forward 30 seconds |
+| `-` / `+` | Volume down / up |
 | `/` | Search albums |
 | `c` | Clear filter |
-| `v` | Cycle visualizer (oscilloscope / spectrum) |
+| `v` | Cycle visualizer (spectrum / spectrogram / disc / scope) |
+| `f` | Visualizer in the full window; `f` or `Esc` to leave |
 | `Left` / `Right` | Scroll pane horizontally |
 | `0` | Reset scroll |
 | `?` | Toggle help overlay |
@@ -123,7 +114,7 @@ Scenario: Search filters albums by name
   Then 1 album is visible
 ```
 
-Tests drive `KeyHandler.handle()` with key events and assert on `PlayerState` properties. Renderers are pure functions of state, so proving the state is correct transitively proves the UI is correct — no terminal buffer inspection needed.
+Tests drive `KeyHandler.handle()` with key events and assert on `PlayerState` properties. Renderers are pure functions of state, so scenarios need no terminal. What the screen looks like at different sizes is covered by `ScreenTests`.
 
 ```bash
 swift test                        # run all tests

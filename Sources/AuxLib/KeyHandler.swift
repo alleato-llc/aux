@@ -21,6 +21,20 @@ public struct KeyHandler {
             return
         }
 
+        // The lists cannot be seen, so the keys that move in them do nothing.
+        if state.isVisualizerExpanded {
+            switch key {
+            case .escape:
+                state.toggleExpandedVisualizer()
+                return
+            case .char("j"), .char("k"), .char("h"), .char("l"), .char("H"), .char("L"), .char("0"),
+                 .char("/"), .char("c"), .up, .down, .left, .right, .tab, .enter:
+                return
+            default:
+                break
+            }
+        }
+
         switch key {
         case .char("q"), .ctrlC:
             state.player.stop()
@@ -90,6 +104,21 @@ public struct KeyHandler {
 
         case .char("v"):
             state.cycleVisualizerMode()
+
+        case .char("f"):
+            state.toggleExpandedVisualizer()
+
+        case .char(","):
+            state.skip(by: -PlayerState.skipStep)
+
+        case .char("."):
+            state.skip(by: PlayerState.skipStep)
+
+        case .char("<"):
+            state.skip(by: -PlayerState.longSkipStep)
+
+        case .char(">"):
+            state.skip(by: PlayerState.longSkipStep)
 
         case .char("/"):
             state.startSearch()

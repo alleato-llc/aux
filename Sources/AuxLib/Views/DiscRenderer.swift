@@ -1,3 +1,4 @@
+import Dotterel
 import Foundation
 import Tint
 
@@ -17,6 +18,9 @@ public struct DiscRenderer {
 
     // 33⅓ RPM = 33.333.../60 rev/s × 2π rad/rev ≈ 3.49 rad/s
     static let angularVelocity: Double = 33.333 / 60.0 * 2.0 * .pi
+
+    /// How much of the disc's radius the label takes.
+    private static let labelShare = 0.4
 
     /// Compute disc dots for the given area dimensions and rotation angle.
     /// Returns an array of (cellX, cellY, brailleBits, zone) tuples.
@@ -39,9 +43,10 @@ public struct DiscRenderer {
         let outerRadius = Double(min(dotWidth, dotHeight)) / 2.0 - 1.0
         guard outerRadius > 1.0 else { return [] }
 
-        let labelRadius = outerRadius * 0.4
+        let labelRadius = outerRadius * labelShare
         let highlightAngle = currentTime * angularVelocity
-        let highlightWidth = 0.15 // radians
+        let highlightCosine = cos(0.15) // this many radians either side
+        let (highlightX, highlightY) = (cos(highlightAngle), sin(highlightAngle))
 
         // Accumulate braille bits per cell, tracking zone
         struct CellInfo {
@@ -50,7 +55,8 @@ public struct DiscRenderer {
             var labelCount = 0
             var hasHighlight = false
         }
-        var cells: [Int: CellInfo] = [:] // key = cellY * innerWidth + cellX
+        // Indexed by cellY * innerWidth + cellX
+        var cells = [CellInfo](repeating: CellInfo(), count: innerWidth * innerHeight)
 
         for dotY in 0..<dotHeight {
             for dotX in 0..<dotWidth {
@@ -71,33 +77,25 @@ public struct DiscRenderer {
                     : brailleBitsRight[subRow]
 
                 let key = cellY * innerWidth + cellX
-                var info = cells[key] ?? CellInfo()
-                info.bits |= bit
+                cells[key].bits |= bit
 
                 // Determine zone for this dot
                 if dist <= labelRadius {
-                    info.labelCount += 1
+                    cells[key].labelCount += 1
                 } else {
-                    info.vinylCount += 1
+                    cells[key].vinylCount += 1
                 }
 
                 // Check highlight line: angle match within width, full radius
-                let angle = atan2(dy, dx)
-                var angleDiff = angle - highlightAngle
-                // Normalize to [-π, π]
-                angleDiff = angleDiff.truncatingRemainder(dividingBy: 2.0 * .pi)
-                if angleDiff > .pi { angleDiff -= 2.0 * .pi }
-                if angleDiff < -.pi { angleDiff += 2.0 * .pi }
-                if abs(angleDiff) < highlightWidth {
-                    info.hasHighlight = true
+                if dx * highlightX + dy * highlightY > dist * highlightCosine {
+                    cells[key].hasHighlight = true
                 }
-
-                cells[key] = info
             }
         }
 
         // Convert to output tuples
-        return cells.map { key, info in
+        return cells.enumerated().compactMap { key, info in
+            guard info.bits != 0 else { return nil }
             let cellX = key % innerWidth
             let cellY = key / innerWidth
             let zone: DotZone
@@ -110,6 +108,38 @@ public struct DiscRenderer {
             }
             return (cellX: cellX, cellY: cellY, bits: info.bits, zone: zone)
         }
+    }
+
+    /// The color of the cover at a point given in dots from the center, with the cover
+    /// turned as far as the disc has.
+    static func labelColor(
+        _ cover: Cover, dx: Double, dy: Double, labelRadius: Double, currentTime: Double
+    ) -> RGB {
+        let angle = -currentTime * angularVelocity
+        let side = Cover.labelSide
+        func index(_ v: Double) -> Int {
+            min(max(Int((v / labelRadius + 1) / 2 * Double(side)), 0), side - 1)
+        }
+        let column = index(dx * cos(angle) - dy * sin(angle))
+        let row = index(dx * sin(angle) + dy * cos(angle))
+        return cover.label[row * side + column]
+    }
+
+    /// A cell of the label with the cover on it, or nil where there is only vinyl.
+    /// Dots would leave too little of a picture, so this is two blocks of color.
+    private static func labelCell(
+        _ cover: Cover, cellX: Int, cellY: Int, inner: Rect, currentTime: Double
+    ) -> Tint.Cell? {
+        let radius = (Double(min(inner.width * 2, inner.height * 4)) / 2 - 1) * labelShare
+        let dx = Double(cellX * 2 + 1 - inner.width)
+        let upper = Double(cellY * 4 + 1 - inner.height * 2)
+        // Whole cells only: half a cell of cover beside dots looks like a fault.
+        guard dx * dx + upper * upper <= radius * radius,
+              dx * dx + (upper + 2) * (upper + 2) <= radius * radius else { return nil }
+        func color(_ dy: Double) -> Tint.Color {
+            Tint.Color(labelColor(cover, dx: dx, dy: dy, labelRadius: radius, currentTime: currentTime))
+        }
+        return Tint.Cell(character: "▀", style: Tint.Style(fg: color(upper), bg: color(upper + 2)))
     }
 
     public static func render(
@@ -145,21 +175,28 @@ public struct DiscRenderer {
             currentTime: currentTime
         )
 
+        let cover = state.artwork.cover(for: state.playingAlbum)
         for dot in dots {
             let x = inner.x + dot.cellX
             let y = inner.y + dot.cellY
             guard x < inner.right, y < inner.bottom else { continue }
 
-            let style: Style
+            if let cover, let cell = labelCell(
+                cover, cellX: dot.cellX, cellY: dot.cellY, inner: inner, currentTime: currentTime) {
+                buffer[x, y] = cell
+                continue
+            }
+
+            let style: Tint.Style
             switch dot.zone {
-            case .label: style = theme.visualizer
+            case .label: style = cover == nil ? theme.visualizer : theme.secondary
             case .vinyl: style = theme.secondary
             case .highlight: style = theme.accent
             }
 
             let value = brailleBase | dot.bits
             if let scalar = Unicode.Scalar(value) {
-                buffer[x, y] = Cell(character: Character(scalar), style: style)
+                buffer[x, y] = Tint.Cell(character: Character(scalar), style: style)
             }
         }
     }

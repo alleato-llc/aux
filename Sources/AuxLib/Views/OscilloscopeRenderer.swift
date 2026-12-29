@@ -46,7 +46,7 @@ public struct OscilloscopeRenderer {
     }
 
     public static func render(
-        sampleBuffer: SampleBuffer,
+        feed: VisualizerFeed,
         area: Rect,
         theme: PlayerTheme,
         buffer: inout Buffer
@@ -64,11 +64,10 @@ public struct OscilloscopeRenderer {
         let inner = area.inner
         guard !inner.isEmpty, inner.height >= 1, inner.width >= 2 else { return }
 
-        let allSamples = sampleBuffer.read(count: sampleBuffer.capacity)
-        let peaks = computePeaks(samples: allSamples, columnCount: inner.width)
+        let peaks = computePeaks(samples: feed.waveform, columnCount: inner.width)
         let gain = computeGain(peaks: peaks)
 
-        let waveStyle = theme.visualizer
+        let gradient = theme.levels
         let totalLevels = inner.height * 4
 
         // Draw waveform with braille dots
@@ -103,7 +102,10 @@ public struct OscilloscopeRenderer {
                 guard y < inner.bottom else { continue }
                 let value = brailleBase | bits
                 if let scalar = Unicode.Scalar(value) {
-                    buffer[x, y] = Cell(character: Character(scalar), style: waveStyle)
+                    // The further from the middle, the louder.
+                    let distance = abs(Float(row * 2 + 1) / Float(inner.height) - 1)
+                    let style = Style(fg: gradient[0.35 + distance * 0.65])
+                    buffer[x, y] = Cell(character: Character(scalar), style: style)
                 }
             }
 
