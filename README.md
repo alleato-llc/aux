@@ -6,6 +6,8 @@
 [![SPM Compatible](https://img.shields.io/badge/SPM-Compatible-brightgreen.svg)](https://swift.org/package-manager)
 [![Built with Claude](https://img.shields.io/badge/Built%20with-Claude-blueviolet)](https://claude.ai)
 
+**[aux.alleato.dev](https://aux.alleato.dev)**
+
 A terminal music player built on [LibAVKit](https://github.com/aalleato/libav-kit), [Tint](https://github.com/aalleato/tint) and [Dotterel](https://github.com/alleato-llc/dotterel). Browse your library, play tracks, and watch them as a spectrum, a spectrogram, a spinning disc or a waveform — all from the terminal.
 
 ![aux playing a track: an album's tracks and its cover, a spectrogram, and the details of what is playing below](docs/screenshot.png)

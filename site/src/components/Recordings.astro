@@ -1,0 +1,52 @@
+---
+// The pictures that move, once each, and the script that plays them.
+import { captures } from "../captures";
+
+const data = Object.fromEntries(
+  Object.entries(captures)
+    .filter(([, { changes }]) => changes.length)
+    .map(([name, { every, changes }]) => [name, { every, changes }]),
+);
+---
+
+<script
+  type="application/json"
+  id="recordings"
+  is:inline
+  set:html={JSON.stringify(data).replaceAll("</", "<\\/")}
+/>
+
+<script>
+  type Recording = { every: number; changes: Record<string, string>[] };
+  const recordings: Record<string, Recording> = JSON.parse(
+    document.getElementById("recordings")!.textContent!,
+  );
+  const button = document.querySelector<HTMLButtonElement>(".motion")!;
+  let timers: number[] = [];
+
+  const players = [...document.querySelectorAll<HTMLElement>("[data-recording]")].map(
+    (terminal) => {
+      const { every, changes } = recordings[terminal.dataset.recording!];
+      let frame = 0;
+      const step = () => {
+        frame = (frame + 1) % changes.length;
+        for (const [line, html] of Object.entries(changes[frame])) {
+          const target = terminal.querySelector(`[data-line="${line}"]`);
+          if (target) target.innerHTML = html;
+        }
+      };
+      return { every, step };
+    },
+  );
+
+  const play = (playing: boolean) => {
+    timers.forEach(clearInterval);
+    timers = playing
+      ? players.map(({ every, step }) => window.setInterval(step, every))
+      : [];
+    button.textContent = playing ? "Pause" : "Play";
+  };
+  button.addEventListener("click", () => play(timers.length === 0));
+  button.hidden = false;
+  play(!matchMedia("(prefers-reduced-motion: reduce)").matches);
+</script>

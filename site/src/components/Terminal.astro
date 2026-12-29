@@ -1,0 +1,26 @@
+---
+// A picture of aux, as text. If it moves, the first frame is in the page, and the script
+// in Recordings.astro plays the rest.
+import { captures } from "../captures";
+
+interface Props {
+  name: string;
+  label: string;
+}
+
+const { name, label } = Astro.props;
+const { screen, columns, changes } = captures[name];
+const lines = screen
+  .map((html, number) => `<span data-line="${number}">${html}</span>`)
+  .join("\n");
+---
+
+<div
+  class="terminal"
+  role="img"
+  aria-label={label}
+  data-recording={changes.length ? name : undefined}
+  style={`--columns: ${columns}`}
+>
+  <pre set:html={lines} />
+</div>
