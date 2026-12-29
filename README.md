@@ -87,7 +87,7 @@ ffmpeg -i input.wav -f flac - 2>/dev/null | aux --format flac -
 | `n` / `b` | Next / previous track |
 | `,` / `.` | Back / forward 5 seconds |
 | `<` / `>` | Back / forward 30 seconds |
-| `-` / `+` | Volume down / up |
+| `-` / `+` | Volume down / up (`=` works too) |
 | `/` | Search albums |
 | `c` | Clear filter |
 | `v` | Cycle visualizer (spectrogram / disc / scope / spectrum) |

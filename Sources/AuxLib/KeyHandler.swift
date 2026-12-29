@@ -97,7 +97,7 @@ public struct KeyHandler {
         case .char("-"):
             state.volumeDown()
 
-        case .char("+"):
+        case .char("+"), .char("="): // the same key, without shift
             state.volumeUp()
 
         case .char("H"):

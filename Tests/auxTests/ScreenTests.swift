@@ -36,6 +36,18 @@ import Tint
         }
     }
 
+    @Test func everyStepOfTheVolumeMovesItsBar() {
+        let state = library()
+        var bars: Set<String> = []
+        for step in 0...20 {
+            let line = draw(state, 120, 34).first { $0.contains("Vol ") } ?? ""
+            #expect(line.contains(" \(100 - step * 5)%"))
+            bars.insert(String(line.suffix(from: line.range(of: "Vol ")!.upperBound).prefix(10)))
+            state.volumeDown()
+        }
+        #expect(bars.count == 21)
+    }
+
     @Test func anArtistIsNamedOnceAboveTheirAlbums() {
         let rows = SidebarRenderer.rows(albums: library().albums, showing: [0, 1, 2])
         #expect(rows == [.artist("Ann"), .album(0), .album(1), .artist("Bob"), .album(2)])

@@ -27,3 +27,9 @@ Feature: Volume Control
     And the volume is set to 0
     When I press -
     Then the volume is 0
+
+  Scenario: Volume up without shift
+    Given a library with 1 album of 3 tracks each
+    And the volume is set to 50
+    When I press =
+    Then the volume is 55

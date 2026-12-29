@@ -22,7 +22,7 @@ public struct NowPlayingRenderer {
             if y + 1 < area.bottom {
                 buffer.write("Enter plays, ? shows the keys".fitted(inner.width), x: inner.x, y: y + 1, style: quiet)
             }
-            renderVolume(state.volume, after: 18, y: y, area: inner, style: quiet, buffer: &buffer)
+            renderVolume(state.volume, after: 18, y: y, area: inner, theme: theme, buffer: &buffer)
             return
         }
 
@@ -46,7 +46,7 @@ public struct NowPlayingRenderer {
         guard y < area.bottom else { return }
         let time = "\(formatTime(state.player.currentTime)) / \(formatTime(state.player.duration))"
         buffer.write(time.fitted(inner.width), x: inner.x, y: y, style: bar)
-        renderVolume(state.volume, after: time.count, y: y, area: inner, style: quiet, buffer: &buffer)
+        renderVolume(state.volume, after: time.count, y: y, area: inner, theme: theme, buffer: &buffer)
         y += 1
         guard rows == 5 else { return }
         let next = state.upNext.map { "Next: \($0.title)" } ?? "Last track"
@@ -110,7 +110,7 @@ public struct NowPlayingRenderer {
         buffer.fill(area, cell: Cell(character: " ", style: theme.statusBar))
         renderVolume(
             state.volume, after: 0, y: area.y + area.height / 2, area: area.inset(right: 1),
-            style: theme.statusBar.merging(theme.secondary), buffer: &buffer)
+            theme: theme, buffer: &buffer)
     }
 
     private static func icon(for status: PlaybackStatus) -> String {
@@ -121,26 +121,37 @@ public struct NowPlayingRenderer {
         }
     }
 
-    /// Filled to an eighth of a character, so that it creeps rather than jumps.
     static func renderProgress(_ progress: Double, area: Rect, theme: PlayerTheme, buffer: inout Buffer) {
+        renderBar(progress, area: area, style: theme.track.merging(theme.visualizer), buffer: &buffer)
+    }
+
+    /// Filled to an eighth of a character, so that it creeps rather than jumps.
+    private static func renderBar(_ share: Double, area: Rect, style: Style, buffer: inout Buffer) {
         let parts: [Character] = [" ", "▏", "▎", "▍", "▌", "▋", "▊", "▉", "█"]
-        let style = theme.track.merging(theme.visualizer)
-        let eighths = Int(min(max(progress, 0), 1) * Double(area.width * 8))
+        let eighths = Int((min(max(share, 0), 1) * Double(area.width * 8)).rounded(.down))
         for i in 0..<area.width {
             buffer[area.x + i, area.y] = Cell(character: parts[min(max(eighths - i * 8, 0), 8)], style: style)
         }
     }
 
     private static func renderVolume(
-        _ volume: Float, after used: Int, y: Int, area: Rect, style: Style, buffer: inout Buffer
+        _ volume: Float, after used: Int, y: Int, area: Rect, theme: PlayerTheme, buffer: inout Buffer
     ) {
+        let style = theme.statusBar.merging(theme.secondary)
         let percent = Int((volume * 100).rounded())
-        let filled = percent / 10
-        let bar = String(repeating: "█", count: filled) + String(repeating: "░", count: 10 - filled)
-        for text in ["Vol \(bar) \(String(format: "%3d", percent))%", "Vol \(percent)%"]
-        where area.width >= used + 2 + text.count {
+        let number = String(format: "%3d", percent) + "%"
+        let barWidth = 10
+        let width = 4 + barWidth + 1 + number.count
+        if area.width >= used + 2 + width {
+            let x = area.right - width
+            buffer.write("Vol", x: x, y: y, style: style)
+            renderBar(
+                Double(percent) / 100, area: Rect(x: x + 4, y: y, width: barWidth, height: 1),
+                style: theme.track.merging(theme.secondary), buffer: &buffer)
+            buffer.write(number, x: area.right - number.count, y: y, style: style)
+        } else if area.width >= used + 2 + 5 + String(percent).count {
+            let text = "Vol \(percent)%"
             buffer.write(text, x: area.right - text.count, y: y, style: style)
-            return
         }
     }
 }
